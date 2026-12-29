@@ -1,0 +1,4 @@
+product_id,current_price,recommended_price,for_date,expected_profit_change_pct,elasticity,r2,confidence,notes
+SHIRT,500.0,525,2026-07-04,1.2,2.72,0.53,ok,
+HEADPHONES,1575.0,1650,2026-07-04,0.7,2.32,0.26,ok,
+MUG,250.0,247,2026-07-04,1.8,3.77,0.58,ok,

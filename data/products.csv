@@ -1,0 +1,4 @@
+product_id,unit_cost,var_cost,min_margin_pct,max_change_pct
+SHIRT,300,40,20,5
+HEADPHONES,900,60,20,5
+MUG,120,20,20,5

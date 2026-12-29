@@ -1,0 +1,1457 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PricePilot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap">
+<style>
+:root {
+  --bg: #F2F5F7; --surface: #FFFFFF; --soft: #E7EDF1; --ink: #12171C; --muted: #566472;
+  --line: #D9E0E6; --tag: #FFD60A; --tag-ink: #1A1600; --accent: #0B5C6E; --accent-ink: #FFFFFF;
+  --good: #17714A; --warn: #8A5200; --bad: #B3261E; --chart-b: #8A97A3;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0D1115; --surface: #151B21; --soft: #1C242B; --ink: #ECF0F3; --muted: #9AA6B2;
+    --line: #28313B; --accent: #56C1D4; --accent-ink: #06222A;
+    --good: #5FD39A; --warn: #F0B35A; --bad: #FF8A80; --chart-b: #6F7D8A;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: "Segoe UI Variable Text", "Segoe UI", "SF Pro Text", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  font-size: 16px; line-height: 1.5;
+}
+.shell { max-width: 1120px; margin: 0 auto; padding: 0 20px 56px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+
+/* header */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 0; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; letter-spacing: -0.02em; }
+.top-right { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.seg { display: inline-flex; background: var(--soft); border-radius: 10px; padding: 3px; }
+.seg button { border: 0; background: transparent; padding: 7px 14px; border-radius: 8px; font-weight: 600; color: var(--muted); }
+.seg button[aria-checked="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+.ghost { background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 7px 14px; font-weight: 600; }
+.ghost:hover { background: var(--soft); }
+
+[hidden] { display: none !important; }
+.tabs { display: inline-flex; background: var(--soft); border-radius: 10px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+.tabs button { border: 0; background: transparent; padding: 8px 16px; border-radius: 8px; font-weight: 600; color: var(--muted); }
+.tabs button[aria-current="page"] { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 4px 0 6px; }
+#auth { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.authcard { width: 100%; max-width: 400px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 28px; }
+.authcard label { display: block; font-weight: 600; margin: 14px 0 4px; }
+.authcard input, .card input[type=text], .card input[type=number], .card input[type=email] { width: 100%; padding: 10px 12px; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; margin: 0 0 20px; }
+.card h2 { font-size: 20px; margin: 0 0 4px; letter-spacing: -0.01em; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 0 0 20px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.stat .lbl { font-size: 13px; color: var(--muted); display: block; }
+.stat .val { font-size: 26px; font-weight: 750; letter-spacing: -0.02em; display: block; margin: 2px 0; }
+.stat .sub { font-size: 13px; color: var(--muted); }
+.val.pos { color: var(--good); } .val.neg { color: var(--bad); }
+.finds { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.finds li { padding: 10px 14px; border-left: 4px solid var(--line); background: var(--soft); border-radius: 0 8px 8px 0; font-size: 15px; }
+.finds li.good { border-left-color: var(--good); } .finds li.warn { border-left-color: var(--warn); } .finds li.bad { border-left-color: var(--bad); }
+.tbl { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+.tbl th, .tbl td { text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.tbl th:first-child, .tbl td:first-child { text-align: left; }
+.tbl th { font-weight: 600; color: var(--muted); }
+.tbl td.neg { color: var(--bad); font-weight: 650; } .tbl td.pos { color: var(--good); }
+.scroll { overflow-x: auto; }
+.pill { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--soft); color: var(--muted); margin-left: 6px; }
+.pill.warn { color: var(--warn); } .pill.bad { color: var(--bad); }
+.cmp { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
+.cmp > div { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.cmp > div.best { border-color: var(--good); box-shadow: 0 0 0 1px var(--good) inset; }
+#flash .error { margin: 0 0 14px; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.row input[type=number] { width: 140px; }
+/* intro */
+.intro { padding: 18px 0 26px; max-width: 760px; }
+h1 { font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; margin: 0 0 8px; }
+.summary { font-size: 17px; margin: 0 0 6px; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+.modenote { margin: 12px 0 0; padding: 10px 14px; background: var(--soft); border-radius: 8px; font-size: 15px; }
+
+/* layout */
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 44px; align-items: start; }
+@media (max-width: 880px) {
+  .layout { grid-template-columns: 1fr; gap: 28px; }
+  .layout > main { order: 1; }   /* products first on phones, limits and log after */
+  .layout > .rail { order: 2; }
+}
+.rail h2 { font-size: 16px; margin: 0 0 4px; }
+.rail section + section { margin-top: 30px; }
+.field { margin-top: 18px; }
+.field label { display: block; font-weight: 600; font-size: 15px; }
+.field output { display: block; font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+.log { list-style: none; margin: 10px 0 0; padding: 0; font-size: 14px; }
+.log li { padding: 8px 0; border-top: 1px solid var(--line); }
+.log time { display: block; color: var(--muted); font-size: 13px; }
+
+/* price tags */
+.tags { display: grid; gap: 14px; }
+.tag {
+  position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  padding: 18px 22px 18px 52px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 28px; align-items: center;
+}
+.tag.open { border-radius: 12px 12px 0 0; border-bottom-color: transparent; }
+.tag::before {
+  content: ""; position: absolute; left: 20px; top: 30px; width: 14px; height: 14px;
+  border-radius: 50%; background: var(--bg); border: 1px solid var(--line);
+}
+.tag h3 { margin: 0; font-size: 20px; letter-spacing: -0.01em; }
+.tag .meta { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
+.prices { display: flex; align-items: center; gap: 22px; }
+.now .lbl, .sug .lbl { display: block; font-size: 13px; color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; font-weight: 800; letter-spacing: -0.03em; }
+.now .num { font-size: 26px; color: var(--muted); }
+.price-label {
+  background: var(--tag); color: var(--tag-ink); padding: 8px 20px 9px 30px;
+  clip-path: polygon(18px 0, 100% 0, 100% 100%, 18px 100%, 0 50%);
+}
+.price-label .lbl { color: var(--tag-ink); opacity: .75; font-size: 13px; display: block; }
+.price-label .num { font-size: 38px; line-height: 1.1; color: var(--tag-ink); }
+.price-label.keep { background: var(--soft); color: var(--ink); }
+.price-label.keep .lbl, .price-label.keep .num { color: var(--ink); }
+.foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.foot-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.effect { font-weight: 600; }
+.badge { font-size: 13px; font-weight: 600; padding: 2px 10px; border-radius: 999px; border: 1px solid currentColor; }
+.badge.ok { color: var(--good); } .badge.low { color: var(--warn); }
+.acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 8px 16px; font-weight: 600; }
+.btn:hover { background: var(--soft); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { filter: brightness(1.08); }
+.link { border: 0; background: none; padding: 8px 4px; font-weight: 600; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.chip { font-size: 14px; font-weight: 600; padding: 5px 12px; border-radius: 8px; background: var(--soft); }
+.chip.done { background: transparent; border: 1px solid var(--good); color: var(--good); }
+.chip.no { background: transparent; border: 1px solid var(--line); color: var(--muted); }
+.bar { height: 10px; background: var(--soft); border-radius: 6px; overflow: hidden; margin: 6px 0; }
+.bar span { display: block; height: 100%; background: var(--tag); transition: width .4s; }
+.svgbox svg { width: 100%; height: auto; border-radius: 8px; background: #fff; }
+.start { border: 1px dashed var(--line); border-radius: 12px; padding: 16px 18px; margin: 0 0 18px; }
+.start h2 { margin: 0 0 6px; font-size: 18px; }
+.start label.inline { display: inline; margin: 0 6px 0 14px; font-weight: 600; }
+.whatif { margin-top: 10px; font-size: 14px; }
+.whatif input { width: 100px; }
+.whatif .res { margin-top: 6px; }
+.proj { grid-column: 1 / -1; margin: 4px 0 0; border-top: 1px solid var(--line); padding-top: 12px; }
+.proj table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.proj th, .proj td { text-align: right; padding: 5px 8px; }
+.proj th:first-child, .proj td:first-child { text-align: left; padding-left: 0; }
+.proj th { font-weight: 600; color: var(--muted, #566472); }
+.proj td.pick, .proj th.pick { background: var(--soft); border-radius: 6px; font-weight: 700; }
+.proj .range { display: block; font-size: 12px; color: var(--muted, #566472); font-weight: 400; }
+.proj .cap { margin: 6px 0 0; font-size: 12px; color: var(--muted, #566472); }
+.info { background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 0 0 14px; font-size: 14px; }
+.notes { grid-column: 1 / -1; margin: 0; font-size: 14px; color: var(--warn); }
+
+/* detail */
+.detail { background: var(--soft); border-radius: 0 0 12px 12px; padding: 26px 26px 30px; margin-top: -14px; }
+.detail h4 { font-size: 16px; margin: 0 0 2px; }
+.detail .cap { margin: 0 0 10px; font-size: 14px; color: var(--muted); max-width: 640px; }
+.detail .block + .block { margin-top: 34px; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 0 0 6px; padding: 0; list-style: none; font-size: 15px; }
+.facts b { font-variant-numeric: tabular-nums; }
+svg.chart { width: 100%; height: auto; display: block; overflow: visible; }
+svg.chart text { fill: var(--muted); font-size: 12px; font-family: inherit; }
+svg.chart text.strong { fill: var(--ink); font-weight: 600; }
+svg.chart text.halo { paint-order: stroke; stroke: var(--soft); stroke-width: 4px; stroke-linejoin: round; }
+.loading { color: var(--muted); font-size: 15px; padding: 18px 0; }
+.error { background: var(--surface); border: 1px solid var(--bad); color: var(--bad); padding: 12px 16px; border-radius: 8px; }
+.empty { padding: 28px; background: var(--surface); border: 1px dashed var(--line); border-radius: 12px; }
+
+dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); max-width: 560px; width: calc(100% - 32px); padding: 26px; }
+dialog::backdrop { background: rgba(10, 14, 18, .55); }
+dialog h2 { margin: 0 0 6px; font-size: 22px; }
+dialog hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
+dialog label { display: block; font-weight: 600; margin: 14px 0 4px; }
+dialog code { background: var(--soft); padding: 1px 6px; border-radius: 4px; font-size: 13px; }
+.dlg-actions { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+.disclaimer { margin-top: 40px; font-size: 14px; color: var(--muted); max-width: 720px; }
+
+@media (max-width: 640px) {
+  h1 { font-size: 28px; }
+  .tag { grid-template-columns: 1fr; padding: 18px 18px 18px 44px; }
+  .tag::before { left: 16px; }
+  .prices { flex-wrap: wrap; }
+}
+
+/* ---- look and feel ---- */
+:root { --display: "Bricolage Grotesque", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; }
+h1, h2, .brand, .num { font-family: var(--display); }
+.brand { font-weight: 800; }
+h1 { font-weight: 800; }
+.card h2, .rail h2 { font-weight: 700; }
+
+/* ---- home page ---- */
+#landing { min-height: 100vh; }
+.l-wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+.l-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 0; }
+.l-nav .acts { display: flex; gap: 10px; }
+.l-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 48px; align-items: center; padding: 34px 0 64px; }
+.l-hero h1 { font-size: clamp(34px, 5vw, 56px); line-height: 1.04; letter-spacing: -0.035em; margin: 0 0 18px; max-width: 14ch; }
+.l-hero p.lead { font-size: 19px; max-width: 46ch; margin: 0 0 24px; color: var(--ink); }
+.l-hero .ctas { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.btn.lg { padding: 13px 24px; font-size: 17px; border-radius: 10px; }
+.l-fine { font-size: 14px; color: var(--muted); margin-top: 14px; max-width: 46ch; }
+
+.tagbox { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 22px 24px 20px; }
+.tagbox .top { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.tagbox .who { font-size: 14px; color: var(--muted); }
+.bigtag { background: var(--tag); color: var(--tag-ink); padding: 8px 26px 10px 40px; clip-path: polygon(24px 0, 100% 0, 100% 100%, 24px 100%, 0 50%); transition: background .2s; }
+.bigtag.bad { background: #FFB4AB; }
+.bigtag .lbl { display: block; font-size: 13px; opacity: .75; }
+.bigtag .num { font-size: 52px; line-height: 1.05; font-weight: 800; letter-spacing: -0.04em; }
+.tagbox .readout { margin: 14px 0 6px; font-size: 17px; min-height: 52px; }
+.tagbox .readout b { font-family: var(--display); font-size: 26px; letter-spacing: -0.02em; }
+.tagbox .readout .pos { color: var(--good); } .tagbox .readout .neg { color: var(--bad); }
+.tagbox input[type=range] { margin: 8px 0 2px; height: 28px; }
+.tagbox .hint { font-size: 13px; color: var(--muted); }
+.lchart { width: 100%; height: auto; display: block; overflow: visible; margin-top: 6px; }
+.lchart text { fill: var(--muted); font-size: 12px; font-family: inherit; }
+.lchart text.strong { fill: var(--ink); font-weight: 600; }
+
+.l-sec { padding: 56px 0; border-top: 1px solid var(--line); }
+.l-sec h2 { font-size: clamp(26px, 3.4vw, 38px); line-height: 1.1; letter-spacing: -0.03em; margin: 0 0 10px; max-width: 22ch; }
+.l-sec p.sub { max-width: 60ch; font-size: 17px; color: var(--muted); margin: 0 0 26px; }
+.learn { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.learn .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; }
+.learn .ctl { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+.learn .legend { display: flex; gap: 18px; font-size: 14px; flex-wrap: wrap; margin-top: 4px; }
+.learn .legend i { display: inline-block; width: 18px; height: 4px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.learn .side h3 { font-size: 20px; margin: 0 0 8px; font-family: var(--display); letter-spacing: -0.02em; }
+.learn .side p { margin: 0 0 12px; color: var(--muted); }
+.learn .verdict { font-family: var(--display); font-size: 40px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+.learn .verdict.pos { color: var(--good); } .learn .verdict.neg { color: var(--bad); }
+
+.sample { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.ring { position: relative; width: 168px; height: 168px; flex: none; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring .mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ring .mid b { font-family: var(--display); font-size: 44px; line-height: 1; letter-spacing: -0.03em; }
+.ring .mid span { font-size: 13px; color: var(--muted); }
+.healthrow { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; flex: 1; min-width: 220px; }
+.checks li { font-size: 14px; display: grid; gap: 3px; }
+.checks .meter { height: 6px; border-radius: 3px; background: var(--soft); overflow: hidden; }
+.checks .meter span { display: block; height: 100%; background: var(--accent); }
+.checks .head { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; }
+.checks .why { color: var(--muted); font-size: 13px; }
+.wk { display: grid; gap: 7px; margin-top: 8px; }
+.wk .r { display: grid; grid-template-columns: 92px minmax(0, 1fr) 84px; gap: 10px; align-items: center; font-size: 14px; }
+.wk .bar2 { height: 14px; background: var(--soft); border-radius: 4px; overflow: hidden; }
+.wk .bar2 span { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.wk .r.best .bar2 span { background: var(--tag); box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); }
+.wk .v { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; counter-reset: s; }
+.steps > div { border-left: 3px solid var(--tag); padding: 2px 0 2px 16px; }
+.steps h3 { font-size: 19px; margin: 0 0 6px; font-family: var(--display); letter-spacing: -0.02em; }
+.steps p { margin: 0; color: var(--muted); }
+.honest { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 40px; list-style: none; margin: 0; padding: 0; }
+.honest li { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 16px; }
+.l-foot { padding: 44px 0 70px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+.l-foot p { margin: 0; font-family: var(--display); font-size: 26px; letter-spacing: -0.02em; font-weight: 700; max-width: 22ch; }
+.backlink { display: inline-block; margin-bottom: 12px; font-size: 14px; }
+
+/* health card inside the app */
+.hcard { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 26px; align-items: center; }
+
+@media (max-width: 860px) {
+  .l-hero, .learn, .sample, .steps, .honest, .hcard { grid-template-columns: 1fr; }
+  .l-hero { gap: 28px; padding-top: 14px; }
+  .l-sec { padding: 40px 0; }
+  .wk .r { grid-template-columns: 78px minmax(0, 1fr) 70px; }
+}
+@media (prefers-reduced-motion: reduce) { .bigtag { transition: none; } }
+
+.traj { margin: 0 0 14px; }
+.trajtop { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.trajh { font-size: 16px; margin: 0; font-family: var(--display); }
+.traj .cap { margin: 4px 0 8px; font-size: 13px; color: var(--muted); }
+.trajsum { margin: 10px 0 4px; font-size: 15px; }
+:root { --mine: #B86E00; }
+@media (prefers-color-scheme: dark) { :root { --mine: #F0B35A; } }
+
+.exhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.exhead h2 { margin: 0; }
+.extotal { text-align: right; background: var(--soft); border-radius: 12px; padding: 8px 16px; }
+.extotal b { display: block; font-family: var(--display); font-size: 28px; letter-spacing: -0.03em; line-height: 1.1; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 14px 0 4px; }
+.chip2 { border: 1px dashed var(--line); background: transparent; color: var(--ink); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 14px; cursor: pointer; }
+.chip2:hover { border-style: solid; background: var(--soft); }
+.exlist { margin: 10px 0 4px; display: grid; gap: 10px; }
+.exrow { display: grid; grid-template-columns: minmax(0, 1fr) auto 36px; gap: 8px 10px; align-items: center; }
+.exrow > input[type=text] { width: 100%; }
+.exrow .amt { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; background: var(--surface); }
+.exrow .amt input { border: 0; background: transparent; width: 110px; padding: 8px 0; text-align: right; outline: none; }
+.exrow .amt:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.exrow .x { border: 0; background: transparent; font-size: 22px; line-height: 1; color: var(--muted); cursor: pointer; border-radius: 8px; height: 34px; }
+.exrow .x:hover { background: var(--soft); color: var(--bad); }
+.exrow .share { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: var(--soft); overflow: hidden; margin-top: -4px; }
+.exrow .share span { display: block; height: 100%; background: var(--tag); }
+.exempty { margin: 6px 0; }
+.exfile { margin-top: 18px; padding: 14px 16px; border: 1px dashed var(--line); border-radius: 12px; display: grid; gap: 10px; }
+@media (max-width: 560px) { .exrow { grid-template-columns: minmax(0, 1fr) 36px; } .exrow .amt { grid-column: 1 / 2; } .extotal { text-align: left; } }
+.whylist { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.whylist li { border-left: 3px solid var(--tag); padding: 2px 0 2px 14px; }
+.whylist li b { display: block; font-family: var(--display); }
+.why { margin-bottom: 16px; }
+</style>
+</head>
+<body>
+<div class="shell" id="shell" hidden>
+  <header class="top">
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
+        <path d="M9 3h17v24H9L2 15z" fill="var(--tag)" /><circle cx="9" cy="15" r="2.6" fill="var(--bg)" />
+        <path d="M14 18l4-7 4 7" fill="none" stroke="#1A1600" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      PricePilot
+    </div>
+    <nav class="tabs" id="tabs" aria-label="Pages">
+      <button data-view="books">Profit and loss</button>
+      <button data-view="prices">Prices</button>
+      <button data-view="setup">Upload and setup</button>
+    </nav>
+    <div class="top-right">
+      <span class="muted small" id="shopName"></span>
+      <button class="ghost" data-act="logout">Sign out</button>
+    </div>
+  </header>
+
+  <div id="flash" role="status"></div>
+  <div id="view-books" hidden></div>
+
+  <div id="view-prices" hidden>
+  <div class="toolbar">
+    <div class="seg" role="radiogroup" aria-label="How suggestions are applied" id="modes">
+      <button role="radio" data-mode="shadow">Shadow</button>
+      <button role="radio" data-mode="approve">Approve</button>
+      <button role="radio" data-mode="auto">Auto</button>
+    </div>
+    <a class="ghost" id="exportLink" href="/api/export" download="pricepilot_prices.csv" style="text-decoration:none;display:inline-block">Download prices</a>
+  </div>
+  <section class="intro">
+    <h1 id="title">Prices for tomorrow</h1>
+    <p class="summary" id="summary" aria-live="polite">Loading your products…</p>
+    <div id="whyNot"></div>
+    <p class="muted small" id="source"></p>
+    <p class="modenote" id="modenote"></p>
+  </section>
+
+  <div class="layout">
+    <aside class="rail">
+      <section>
+        <h2>Limits you control</h2>
+        <p class="muted small" style="margin:0">PricePilot never goes outside these.</p>
+        <div class="field">
+          <label for="margin">Lowest price allowed</label>
+          <output id="marginOut" for="margin"></output>
+          <input type="range" id="margin" min="0" max="60" step="1" value="20">
+        </div>
+        <div class="field">
+          <label for="change">Biggest change in a day</label>
+          <output id="changeOut" for="change"></output>
+          <input type="range" id="change" min="1" max="15" step="0.5" value="5">
+        </div>
+      </section>
+      <section>
+        <h2>Decisions</h2>
+        <ol class="log" id="log"></ol>
+      </section>
+    </aside>
+
+    <main>
+      <div id="error"></div>
+      <div class="tags" id="tags"></div>
+      <p class="disclaimer">PricePilot is a prototype. Suggestions come from a model fitted to the sales history you provide, so check them against what you know about your shop before relying on them.</p>
+    </main>
+  </div>
+  </div>
+
+  <div id="view-setup" hidden></div>
+</div>
+
+<div id="landing" hidden>
+  <div class="l-wrap">
+    <nav class="l-nav" aria-label="Home">
+      <div class="brand">
+        <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M9 3h17v24H9L2 15z" fill="var(--tag)" /><circle cx="9" cy="15" r="2.6" fill="var(--bg)" /><path d="M14 18l4-7 4 7" fill="none" stroke="#1A1600" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        PricePilot
+      </div>
+      <div class="acts"><button class="ghost" data-go="in">Sign in</button><button class="btn primary" data-go="up">Create account</button></div>
+    </nav>
+
+    <header class="l-hero">
+      <div>
+        <h1>Did your shop make money this week?</h1>
+        <p class="lead">Upload your weekly sales and get your profit and loss the way an accountant would lay it out. Then see which price to charge tomorrow, learned from your own sales.</p>
+        <div class="ctas"><button class="btn primary lg" data-go="up">Create a free account</button><a class="link" href="#learn">See the AI learn first</a></div>
+        <p class="l-fine">The shop on the right is made up. Nothing here is your data.</p>
+      </div>
+      <div class="tagbox" id="heroBox" aria-live="polite"><p class="loading">Loading the demo shop…</p></div>
+    </header>
+
+    <section class="l-sec" id="learn">
+      <h2>Watch it learn to price</h2>
+      <p class="sub">The agent practises on a model of the shop, fitted from its sales. Pick how much practice it has had, then press play to replay 60 days. Both shops get exactly the same customers.</p>
+      <div class="learn" id="learnBox"><p class="loading">Loading…</p></div>
+    </section>
+
+    <section class="l-sec">
+      <h2>What the report tells you</h2>
+      <p class="sub">This is the report for the same made-up shop. Your own report appears the moment you upload a file.</p>
+      <div class="sample" id="sampleBox"><p class="loading">Loading…</p></div>
+    </section>
+
+    <section class="l-sec">
+      <h2>From a file to a price in three steps</h2>
+      <div class="steps">
+        <div><h3>1. Upload your sales</h3><p>A CSV from your shop, with a date, a product, a quantity and a price. If a column has a different name, you pick it from a list.</p></div>
+        <div><h3>2. Read your books</h3><p>Sales, cost of goods, gross profit, running costs and net profit, by week, by month and by product, with plain-language findings.</p></div>
+        <div><h3>3. Choose your prices</h3><p>For each product, the price the AI suggests, what it could earn over a week and a month, and a box to test your own price.</p></div>
+      </div>
+    </section>
+
+    <section class="l-sec">
+      <h2>What it will not do</h2>
+      <ul class="honest">
+        <li>It is not an audit. GST, unsold stock and missing returns are left out.</li>
+        <li>Costs are estimated until you enter them, and the report says so.</li>
+        <li>Price advice needs about two months of sales with some price changes.</li>
+        <li>It does not change prices in your shop. You make the change yourself.</li>
+      </ul>
+    </section>
+
+    <footer class="l-foot">
+      <p>Find out this week's profit in a few minutes.</p>
+      <button class="btn primary lg" data-go="up">Create a free account</button>
+    </footer>
+  </div>
+</div>
+
+<div id="auth" hidden>
+  <form class="authcard" id="authForm" autocomplete="on">
+    <a href="#" class="backlink" id="backHome" hidden>← Back to the home page</a>
+    <div class="brand" style="margin-bottom:6px">
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M9 3h17v24H9L2 15z" fill="var(--tag)" /><circle cx="9" cy="15" r="2.6" fill="var(--bg)" /><path d="M14 18l4-7 4 7" fill="none" stroke="#1A1600" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      PricePilot
+    </div>
+    <h1 id="authTitle" style="font-size:26px">Sign in to your shop</h1>
+    <p class="muted small" id="authSub" style="margin:0 0 6px">See your profit and loss and the prices to charge next.</p>
+    <label for="aShop" class="shopOnly">Shop name</label>
+    <input id="aShop" class="shopOnly" type="text" maxlength="80" autocomplete="organization">
+    <label for="aEmail">Email</label>
+    <input id="aEmail" type="email" autocomplete="username" required>
+    <label for="aPass">Password</label>
+    <input id="aPass" type="password" autocomplete="current-password" minlength="8" required>
+    <p class="muted small shopOnly" style="margin:4px 0 0">At least 8 characters.</p>
+    <div id="authError" class="error" style="display:none;margin-top:12px" role="alert"></div>
+    <button class="btn primary" type="submit" id="authBtn" style="margin-top:16px;width:100%">Sign in</button>
+    <p class="small" style="margin:14px 0 0;text-align:center"><a href="#" id="authSwitch">New here? Create an account</a></p>
+  </form>
+</div>
+
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const store = {
+  get(k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } },
+};
+const app = { train: {}, whatif: {}, mode: store.get("pp-mode", "approve"), margin: 20, change: 5, data: null, selected: null, compare: {}, busy: false };
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+const money = (x) => (Number(x) < 0 ? "−" : "") + "₹" + Math.abs(Number(x)).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+const pct = (x) => (x == null ? "n/a" : (x >= 0 ? "+" : "") + x.toFixed(1) + "%");
+const dayLabel = (iso) => new Date(iso + "T00:00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+const dayShort = (iso) => new Date(iso + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+
+const NOTE_TEXT = {
+  "little price variation: elasticity is unreliable": "You have rarely changed this price, so how customers react to it is uncertain.",
+  "under 60 days of data": "Under 60 days of sales so far, so the estimate is rough.",
+  "price and weekday explain little of the sales (R2 < 0.2)": "Price explains little of the change in sales, so treat this suggestion with care.",
+  "estimated demand does not fall with price (check for confounding)": "Sales did not fall when the price rose, so no change is suggested.",
+  "demand looks inelastic: best price is the top of the allowed range": "Customers barely react to price here, so the suggestion is the highest price your limits allow.",
+  "no recommendation: keep current price": "",
+  "price jump beyond daily limit: today's price is below the lowest allowed price": "Today's price is below your lowest allowed price, so this suggestion moves further than your daily limit. Check it before approving.",
+  "The minimum margin is higher than any price near your current prices": "Your lowest allowed price is above every price near today's. Lower it to get a suggestion.",
+};
+const friendlyNotes = (n) => (n || "").split("; ").map((t) => (t in NOTE_TEXT ? NOTE_TEXT[t] : t)).filter(Boolean).join(" ");
+
+async function api(path, opts) {
+  let r;
+  try { r = await fetch(path, opts); } catch (e) { throw new Error("Could not reach the PricePilot server. Is it still running?"); }
+  const j = await r.json().catch(() => ({ error: "The server sent a reply that could not be read." }));
+  if (r.status === 401 && !/\/api\/(login|register|me)/.test(path)) { showAuth("Your session ended. Please sign in again."); throw new Error(j.error || "Please sign in."); }
+  if (!r.ok) { const er = new Error(j.error || "The request failed."); er.payload = j; throw er; }
+  return j;
+}
+const post = (path, body) => api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+/* ---------- loading ---------- */
+// A decision only counts while it matches today's suggestion; change the limits and it no longer applies.
+const sameDecision = (x, p) => x.product_id === p.product_id && x.for_date === p.for_date &&
+  Number(x.recommended_price) === Number(p.recommended_price) && Number(x.current_price) === Number(p.current_price);
+
+async function fetchProducts() {
+  const d = await api(`/api/products?min_margin=${app.margin}&max_change=${app.change}`);
+  // Biggest opportunity first; products without a number go last.
+  d.products.sort((a, b) => (b.expected_profit_change_pct ?? -1e9) - (a.expected_profit_change_pct ?? -1e9));
+  return d;
+}
+
+async function loadProducts() {
+  $("#error").innerHTML = app.notice ? `<div class="info" role="status">${esc(app.notice)}</div>` : "";
+  try {
+    let d = await fetchProducts();
+    if (app.mode === "auto") {
+      const todo = d.products.filter((p) => p.confidence === "ok" && !d.decisions.some((x) => sameDecision(x, p)));
+      if (todo.length) {
+        await Promise.all(todo.map((p) => post("/api/decision", {
+          product_id: p.product_id, for_date: p.for_date, current_price: p.current_price,
+          recommended_price: p.recommended_price, mode: "auto",
+          action: p.recommended_price === p.current_price ? "kept" : "auto-applied",
+        })));
+        d = await fetchProducts();
+      }
+    }
+    app.data = d;
+    if (!d.products.some((p) => p.product_id === app.selected)) app.selected = d.products.length ? d.products[0].product_id : null;
+    render();
+    if (app.selected) ensureCompare(app.selected);
+  } catch (e) {
+    $("#summary").textContent = "";
+    $("#error").innerHTML = `<div class="error" role="alert">${esc(e.message)}</div>`;
+  }
+}
+
+async function ensureCompare(pid) {
+  const key = `${pid}|${app.margin}|${app.change}`;
+  if (app.compare[key]) { renderDetail(); return; }
+  renderDetail();
+  try {
+    app.compare[key] = await api(`/api/compare?product=${encodeURIComponent(pid)}&min_margin=${app.margin}&max_change=${app.change}&seeds=12`);
+  } catch (e) {
+    app.compare[key] = { error: e.message };
+  }
+  if (app.selected === pid) renderDetail();
+}
+
+/* ---------- rendering ---------- */
+const MODE_NOTE = {
+  shadow: "Shadow mode: PricePilot only suggests prices. Nothing is changed, so you can compare its suggestions with your own.",
+  approve: "Approve mode: you decide on every suggestion before it is used.",
+  auto: "Auto mode: suggestions that rest on reliable data are applied within your limits. The rest wait for you.",
+};
+
+function render() {
+  const d = app.data;
+  if (!d) return;
+  document.querySelectorAll("#modes button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.mode === app.mode)));
+  $("#modenote").textContent = MODE_NOTE[app.mode];
+  $("#source").textContent = "Data: " + d.source;
+  $("#exportLink").href = `/api/export?min_margin=${app.margin}&max_change=${app.change}`;
+  const ps = d.products;
+  const date = ps.length ? dayLabel(ps[0].for_date) : "";
+  $("#title").textContent = date ? `Prices for ${date}` : "Prices for tomorrow";
+  const vals = ps.map((p) => p.expected_profit_change_pct).filter((v) => v != null);
+  const avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+  const review = ps.filter((p) => p.confidence !== "ok").length;
+  let s = ps.length ? `${ps.length} product${ps.length === 1 ? "" : "s"} priced. On average the suggestions change tomorrow's expected profit by ${pct(avg)}.` : "No product can be priced yet.";
+  if (review) s += ` ${review} need${review === 1 ? "s" : ""} a closer look.`;
+  const skipped = Object.keys(d.skipped || {});
+  if (skipped.length) s += ` ${skipped.length} ${skipped.length === 1 ? "product has" : "products have"} no price yet. The reasons are below.`;
+  $("#summary").innerHTML = s;
+  const info = d.skipped_info || {};
+  $("#whyNot").innerHTML = skipped.length ? `<section class="card why"><h2>Why ${skipped.length === 1 ? "this product has" : "some products have"} no predicted price yet</h2>
+    <p class="muted small" style="margin:0 0 10px">Nothing is wrong with your upload. A price can only be predicted when the data shows how customers react to different prices.</p>
+    <ul class="whylist">${skipped.map((pid) => { const i = info[pid] || {}; return `<li><b>${esc(pid)}</b><div>${esc(i.headline || d.skipped[pid])}</div><div class="muted small">${esc(i.fix || "")}</div></li>`; }).join("")}</ul></section>` : "";
+
+  $("#marginOut").textContent = `${app.margin}% profit on top of cost`;
+  $("#changeOut").textContent = `${app.change}% of the price`;
+
+  $("#log").innerHTML = d.decisions.length
+    ? d.decisions.slice().reverse().map((x) => `<li>${esc(x.product_id)}: ${esc(statusText(x))}<time>${esc(x.time.replace("T", " "))}</time></li>`).join("")
+    : `<li class="muted">Nothing yet. Approvals and rejections are listed here and saved to your account.</li>`;
+
+  if (!ps.length) {
+    $("#tags").innerHTML = `<div class="empty"><b>No prices to suggest yet.</b><br>The reasons are listed above, product by product. Your profit and loss report already works.
+      When you have new sales, add them on the <a href="#" data-view="setup">Upload and setup</a> page.</div>`;
+    return;
+  }
+  $("#tags").innerHTML = ps.map(tagHTML).join("");
+  renderDetail();
+}
+
+function decisionFor(p) {
+  return (app.data.decisions || []).find((x) => sameDecision(x, p));
+}
+function statusText(x) {
+  if (x.action === "approved") return `approved ${money(x.recommended_price)} for ${dayLabel(x.for_date)}`;
+  if (x.action === "rejected") return `rejected, keeping ${money(x.current_price)}`;
+  if (x.action === "auto-applied") return `applied ${money(x.recommended_price)} automatically`;
+  return `kept ${money(x.current_price)}`;
+}
+
+function actionsHTML(p) {
+  const dec = decisionFor(p);
+  if (dec) {
+    const good = dec.action === "approved" || dec.action === "auto-applied";
+    return `<span class="chip ${good ? "done" : "no"}">${esc(statusText(dec)[0].toUpperCase() + statusText(dec).slice(1))}</span>`;
+  }
+  if (p.recommended_price === p.current_price) return `<span class="chip">No change suggested</span>`;
+  if (app.mode === "shadow") return `<span class="chip">Suggestion only, nothing changed</span>`;
+  const note = app.mode === "auto" ? `<span class="muted small">Waiting for you: this one needs a check before it is applied.</span>` : "";
+  return `${note}<button class="btn primary" data-act="approve" data-pid="${esc(p.product_id)}">Approve ${money(p.recommended_price)}</button>
+          <button class="btn" data-act="reject" data-pid="${esc(p.product_id)}">Reject</button>`;
+}
+
+function whatifResult(w, p) {
+  if (w.error) return `<div class="res" style="color:var(--warn)">${esc(w.error)}</div>`;
+  const d7 = w.week.mean - p.projection.week.keep.mean, d30 = w.month.mean - p.projection.month.keep.mean;
+  const sg = (x) => (x >= 0 ? "+" : "−") + money(Math.abs(Math.round(x)));
+  const warn = (w.below_cost ? " This price is at or below your cost, so every sale loses money." : "") + (w.outside_data ? " This is far from prices you have charged, so the model is only guessing." : "");
+  return `<div class="res">At ${money(w.price)}: next 7 days <b>${money(Math.round(w.week.mean))}</b> (${sg(d7)} vs keeping ${money(p.current_price)}), next 30 days <b>${money(Math.round(w.month.mean))}</b> (${sg(d30)}). Likely 30-day range ${money(Math.round(w.month.low))} to ${money(Math.round(w.month.high))}.${warn}</div>`;
+}
+
+/* ---------- the graph: what accepting, rejecting or your own price could earn ---------- */
+const kfmt = (v) => { const a = Math.abs(v), s = v < 0 ? "−" : ""; return a >= 1e5 ? s + "₹" + (a / 1e5).toFixed(a >= 1e6 ? 0 : 1) + "L" : a >= 1e3 ? s + "₹" + Math.round(a / 1e3) + "k" : s + "₹" + Math.round(a); };
+function trajPrices(p) {
+  const w = app.whatif[p.product_id], list = [{ key: "keep", price: p.current_price, name: `Keep ${money(p.current_price)}` }];
+  if (p.recommended_price !== p.current_price) list.push({ key: "use", price: p.recommended_price, name: `Accept ${money(p.recommended_price)}` });
+  if (w && !w.error && w.price !== p.current_price && w.price !== p.recommended_price) list.push({ key: "mine", price: w.price, name: `Your ${money(w.price)}` });
+  return list;
+}
+function ensureTraj(p, list) {
+  const key = `${p.product_id}|${list.map((x) => x.price).join(",")}|${app.margin}|${app.change}`;
+  app.traj = app.traj || {};
+  if (app.traj[key]) return app.traj[key];
+  if (!app.trajBusy) app.trajBusy = {};
+  if (!app.trajBusy[key]) {
+    app.trajBusy[key] = true;
+    api(`/api/trajectory?product=${encodeURIComponent(p.product_id)}&prices=${list.map((x) => x.price).join(",")}&min_margin=${app.margin}&max_change=${app.change}`)
+      .then((r) => { app.traj[key] = r; }).catch((e) => { app.traj[key] = { error: e.message }; })
+      .finally(() => { delete app.trajBusy[key]; if (app.view === "prices") render(); });
+  }
+  return null;
+}
+function trajHTML(p) {
+  const list = trajPrices(p), t = ensureTraj(p, list);
+  const head = `<h4 class="trajh">What the next ${(app.range || {})[p.product_id] === 7 ? "7" : "30"} days could look like</h4>`;
+  if (!t) return `<div class="traj">${head}<p class="loading">Drawing the graph…</p></div>`;
+  if (t.error) return `<div class="traj">${head}<div class="error">${esc(t.error)}</div></div>`;
+  const range = (app.range || {})[p.product_id] === 7 ? 7 : 30;
+  const dec = decisionFor(p), accepted = dec && (dec.action === "approved" || dec.action === "auto-applied"), rejected = dec && dec.action === "rejected";
+  const w = app.whatif[p.product_id], hasMine = list.some((x) => x.key === "mine");
+  const focus = hasMine && !dec ? "mine" : rejected ? "keep" : (list.some((x) => x.key === "use") ? "use" : "keep");
+  const ser = list.map((x, i) => ({ ...x, d: t.series[i] }));
+  const W = 640, H = 270, L = 58, R = 104, T = 14, B = 222;
+  const sl = ser.map((s) => ({ ...s, m: s.d.mean.slice(0, range), lo: s.d.low.slice(0, range), hi: s.d.high.slice(0, range) }));
+  const f = sl.find((s) => s.key === focus);
+  const vmax = Math.max(...sl.map((s) => s.m[range - 1]), ...f.hi), vmin = Math.min(0, ...f.lo);
+  const x = (d) => L + ((d - 1) / (range - 1)) * (W - L - R), y = (v) => B - ((v - vmin) / (vmax - vmin || 1)) * (B - T);
+  const col = { keep: "var(--chart-b)", use: "var(--accent)", mine: "var(--mine)" };
+  const band = f.lo.map((v, i) => `${i ? "L" : "M"}${x(i + 1).toFixed(1)},${y(f.hi[i]).toFixed(1)}`).join("") +
+    [...f.lo].map((v, i) => [v, i]).reverse().map(([v, i]) => `L${x(i + 1).toFixed(1)},${y(v).toFixed(1)}`).join("") + "Z";
+  const ticks = [0, 1, 2, 3, 4].map((i) => vmin + ((vmax - vmin) * i) / 4);
+  const days = range === 7 ? [1, 2, 3, 4, 5, 6, 7] : [1, 7, 14, 21, 30];
+  const ends = sl.map((s) => ({ s, y: y(s.m[range - 1]) })).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 15) ends[i].y = ends[i - 1].y + 15;
+  const lines = sl.filter((s) => s.key !== focus).concat(f).map((s) => `<path d="${s.m.map((v, i) => `${i ? "L" : "M"}${x(i + 1).toFixed(1)},${y(v).toFixed(1)}`).join("")}" fill="none" stroke="${col[s.key]}" stroke-width="${s.key === focus ? 3.5 : 2.5}" ${s.key === focus ? "" : 'stroke-dasharray="6 4"'} stroke-linejoin="round"/>`).join("");
+  const svg = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Expected profit day by day at each price">
+    ${ticks.map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="var(--line)"/><text x="${L - 8}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${kfmt(v)}</text>`).join("")}
+    <path d="${band}" fill="${col[focus]}" opacity=".13"/>
+    ${range === 30 ? `<line x1="${x(7).toFixed(1)}" x2="${x(7).toFixed(1)}" y1="${T}" y2="${B}" stroke="var(--muted)" stroke-dasharray="2 4"/><text x="${x(7).toFixed(1)}" y="${T + 10}" dx="4">1 week</text>` : ""}
+    ${lines}
+    ${days.map((d) => `<text x="${x(d).toFixed(1)}" y="${B + 18}" text-anchor="middle">${d === 1 ? "tomorrow" : "day " + d}</text>`).join("")}
+    ${ends.map((e) => `<text x="${W - R + 8}" y="${(e.y + 4).toFixed(1)}" class="strong" fill="${col[e.s.key]}" style="fill:${col[e.s.key]}">${esc(e.s.name)}</text>`).join("")}
+  </svg>`;
+  const tot = (s) => s.d.mean[range - 1];
+  const keep = sl.find((s) => s.key === "keep"), sg = (v) => (v >= 0 ? "+" : "−") + money(Math.abs(Math.round(v)));
+  const sentences = sl.filter((s) => s.key !== "keep").map((s) => `${s.key === "use" ? "If you accept" : "If you charge"} <b>${money(s.price)}</b>: about <b>${money(Math.round(tot(s)))}</b> (${sg(tot(s) - tot(keep))} compared with keeping ${money(p.current_price)})`);
+  const status = accepted ? `You accepted ${money(p.recommended_price)}, so the thick teal line is what to expect.`
+    : rejected ? `You rejected the suggestion and kept ${money(p.current_price)}, so the thick grey line is what to expect.`
+    : hasMine ? "The thick yellow line is your own price. Accept or reject above to compare." : "Accept or reject above and the matching line turns thick.";
+  return `<div class="traj"><div class="trajtop">${head}
+    <div class="seg" role="radiogroup" aria-label="Time span">${[7, 30].map((r) => `<button role="radio" data-act="trajrange" data-pid="${esc(p.product_id)}" data-r="${r}" aria-checked="${r === range}">${r} days</button>`).join("")}</div></div>
+    <p class="cap">Total profit so far, adding up day by day. The shaded area is the usual range, from a bad run to a good run.</p>
+    ${svg}
+    <p class="trajsum">${sentences.join(".<br>")}${sentences.length ? "." : `The suggestion is to keep ${money(p.current_price)}: about <b>${money(Math.round(tot(keep)))}</b> over ${range} days.`}</p>
+    <p class="cap">${status}</p></div>`;
+}
+
+function projHTML(p) {
+  if (!p.projection) return "";
+  const dec = decisionFor(p);
+  const chosen = dec ? ((dec.action === "approved" || dec.action === "auto-applied") ? "use" : "keep") : null;
+  const same = p.recommended_price === p.current_price;
+  const cell = (r, pick) => `<td class="${pick ? "pick" : ""}">${money(Math.round(r.mean))}<span class="range">likely ${money(Math.round(r.low))} to ${money(Math.round(r.high))}</span></td>`;
+  const row = (label, x) => {
+    const diff = x.use.mean - x.keep.mean;
+    return `<tr><td>${label}</td>${cell(x.keep, chosen === "keep")}${same ? "" : cell(x.use, chosen === "use")}<td>${same ? "" : (diff >= 0 ? "+" : "−") + money(Math.abs(Math.round(diff)))}</td></tr>`;
+  };
+  const rough = p.confidence !== "ok" ? " This product needs review, so treat these numbers as a rough guide only." : "";
+  const wi = app.whatif[p.product_id];
+  const wiHTML = `<div class="whatif"><label>Try your own price: <input type="number" step="any" min="0" data-wi="${esc(p.product_id)}" value="${wi ? wi.price : ""}" placeholder="${p.recommended_price}"></label> <button class="btn" data-act="whatif" data-pid="${esc(p.product_id)}">Check this price</button>${wi ? whatifResult(wi, p) : ""}</div>`;
+  return `<div class="proj">${trajHTML(p)}<table>
+    <tr><th>Expected profit</th><th class="${chosen === "keep" ? "pick" : ""}">If you keep ${money(p.current_price)}</th>${same ? "" : `<th class="${chosen === "use" ? "pick" : ""}">If you use ${money(p.recommended_price)}</th><th>Difference</th>`}</tr>
+    ${row("Next 7 days", p.projection.week)}
+    ${row("Next 30 days", p.projection.month)}
+  </table>
+  <p class="cap">Estimated from the model fitted to your sales, assuming the price stays the same. The suggestion above is only tomorrow's step, held for the whole period; PricePilot moves toward its best price a little each day within your daily limit, while \"Try your own price\" jumps straight there. "Likely" is the usual range from ordinary ups and downs. Costs and demand changes you know about are not included.${rough}</p>${wiHTML}</div>`;
+}
+
+function tagHTML(p) {
+  const same = p.recommended_price === p.current_price;
+  const open = p.product_id === app.selected;
+  const notes = friendlyNotes(p.notes);
+  return `
+  <div>
+    <article class="tag${open ? " open" : ""}">
+      <div>
+        <h3>${esc(p.product_id)}</h3>
+        <p class="meta">${p.n_days} days of sales. A 10% higher price sells about ${Math.round((1 - Math.pow(1.1, -p.elasticity)) * 100)}% fewer units.</p>
+      </div>
+      <div class="prices">
+        <div class="now"><span class="lbl">Now</span><span class="num">${money(p.current_price)}</span></div>
+        <div class="price-label${same ? " keep" : ""}"><span class="lbl">${same ? "Keep" : "Suggested"}</span><span class="num">${money(p.recommended_price)}</span></div>
+      </div>
+      <div class="foot">
+        <div class="foot-left">
+          <span class="effect">${pct(p.expected_profit_change_pct)} expected profit tomorrow</span>
+          <span class="badge ${p.confidence === "ok" ? "ok" : "low"}">${p.confidence === "ok" ? "Reliable data" : "Needs review"}</span>
+          <button class="link" data-act="details" data-pid="${esc(p.product_id)}" aria-expanded="${open}">${open ? "Hide details" : "Show details"}</button>
+        </div>
+        <div class="acts">${actionsHTML(p)}</div>
+      </div>
+      ${p.rejected && p.rejected.length ? `<p class="notes">You rejected ${p.rejected.map((v) => money(v)).join(", ")}. ${p.recommended_price === p.current_price ? "None of the other prices beats your current one." : "This is the next best price."}</p>` : ""}
+      ${notes ? `<p class="notes">${esc(notes)}</p>` : ""}
+      ${projHTML(p)}
+    </article>
+    ${open ? `<div class="detail" id="detail"></div>` : ""}
+  </div>`;
+}
+
+function renderDetail() {
+  const el = $("#detail");
+  if (!el || !app.data) return;
+  lastW = el.clientWidth;
+  CW = Math.max(300, Math.min(640, Math.floor(el.clientWidth) - 52));
+  const p = app.data.products.find((x) => x.product_id === app.selected);
+  if (!p) return;
+  const c = app.compare[`${p.product_id}|${app.margin}|${app.change}`];
+  const top2 = p.weekday.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]).slice(0, 2).map((x) => DAYS[x[1]]);
+  let simulated;
+  if (!c) simulated = `<p class="loading">Simulating a year of sales, 12 runs for each approach…</p>`;
+  else if (c.error) simulated = `<div class="error">${esc(c.error)}</div>`;
+  else simulated = `
+    <div class="block">
+      <h4>Which approach earns more over a year</h4>
+      <p class="cap">A simulated year of sales from the model fitted to your history. Real results will differ.</p>
+      ${compareChart(c)}
+    </div>
+    <div class="block">
+      <h4>How the price moves day to day</h4>
+      <p class="cap">The daily limit keeps PricePilot's changes small and steady, so customers do not see jumpy prices.</p>
+      ${pathChart(c)}
+    </div>`;
+  el.innerHTML = `
+    <ul class="facts">
+      <li>Lowest price allowed: <b>${money(p.floor)}</b></li>
+      <li>Biggest daily change: <b>${p.max_step == null ? "n/a" : money(p.max_step)}</b></li>
+      <li>Busiest days: <b>${top2.join(" and ")}</b></li>
+    </ul>
+    <div class="block">
+      <h4>Your last ${p.history.length} days</h4>
+      <p class="cap">The price you charged and the units sold each day.</p>
+      ${historyChart(p)}
+    </div>
+    ${curveBlock(p)}
+    ${trainBlock(p)}
+    ${simulated}`;
+}
+
+function trainBlock(p) {
+  const t = app.train[p.product_id];
+  let body;
+  if (!t || t.status === "idle") {
+    body = `<p class="cap">Let the AI practise on this product. It tries thousands of simulated days, learns which price moves earn more, and then suggests tomorrow's price.</p>
+      <button class="btn primary" data-act="train" data-pid="${esc(p.product_id)}">Train the AI on ${esc(p.product_id)}</button>`;
+  } else if (t.status === "running") {
+    const pc = Math.round((100 * t.episode) / t.episodes);
+    body = `<p class="cap">The AI is practising: ${t.episode} of ${t.episodes} simulated years.</p>
+      <div class="bar"><span style="width:${pc}%"></span></div>`;
+  } else if (t.status === "error") {
+    body = `<div class="error">${esc(t.error)}</div>`;
+  } else {
+    const same = Math.abs(t.suggested - p.current_price) < 1e-9;
+    body = `<p><b>Trained.</b> The AI suggests <b>${money(t.suggested)}</b> for tomorrow${same ? " (keep your price)" : ` instead of ${money(p.current_price)}`}.
+      In a simulated year it earned <b>${t.gain_pct >= 0 ? "+" : ""}${t.gain_pct.toFixed(1)}%</b> compared with keeping your price (${money(Math.round(t.yearly_ai))} against ${money(Math.round(t.yearly_keep))}).</p>
+      <p class="cap">The curve shows its profit per day getting better as it practised. This is measured inside a model fitted to your sales, so real results will differ.${p.confidence !== "ok" ? " This product needs review, so treat the result as a rough guide." : ""}</p>
+      <div class="svgbox">${t.svg}</div>
+      <button class="btn" data-act="train" data-pid="${esc(p.product_id)}">Train again</button>`;
+  }
+  return `<div class="block"><h4>Train the AI</h4>${body}</div>`;
+}
+
+async function pollTrain(pid) {
+  clearTimeout(app.trainTimer);
+  const t = await api(`/api/train_status?product=${encodeURIComponent(pid)}`);
+  app.train[pid] = t;
+  render();
+  if (t.status === "running") app.trainTimer = setTimeout(() => pollTrain(pid), 700);
+}
+
+/* ---------- charts (plain SVG) ---------- */
+const lin = (d0, d1, r0, r1) => (v) => r0 + ((v - d0) * (r1 - r0)) / (d1 - d0 || 1);
+let CW = 640;          // chart width in SVG units; set from the panel width so text stays readable on phones
+let lastW = 0, resizeTimer;
+
+function historyChart(p) {
+  const h = p.history, n = h.length, W = CW, L = 52, R = 8;
+  if (n < 2) return `<p class="muted">Not enough days to draw.</p>`;
+  const prices = h.map((r) => r[1]), units = h.map((r) => r[2]);
+  const pmin = Math.min(...prices), pmax = Math.max(...prices), pad = (pmax - pmin) * 0.15 || pmax * 0.05;
+  const y = lin(pmin - pad, pmax + pad, 128, 16), x = (i) => L + (i * (W - L - R)) / (n - 1);
+  const umax = Math.max(...units, 1), uy = lin(0, umax, 214, 160), bw = Math.max(1, (W - L - R) / n - 1.5);
+  let d = `M${x(0)},${y(prices[0])}`;
+  for (let i = 1; i < n; i++) d += `H${x(i)}V${y(prices[i])}`;
+  const bars = units.map((u, i) => `<rect x="${x(i) - bw / 2}" y="${uy(u)}" width="${bw}" height="${214 - uy(u)}" fill="var(--chart-b)" opacity=".55"/>`).join("");
+  return `<svg class="chart" viewBox="0 0 ${W} 250" role="img" aria-label="Price and units sold for the last ${n} days">
+    <text x="${L - 8}" y="${y(pmax) + 4}" text-anchor="end">${money(pmax)}</text>
+    <text x="${L - 8}" y="${y(pmin) + 4}" text-anchor="end">${money(pmin)}</text>
+    <path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>
+    <text x="${L}" y="150" class="strong">Units sold per day</text>
+    <text x="${L - 8}" y="${uy(umax) + 4}" text-anchor="end">${Math.round(umax)}</text>
+    ${bars}
+    <line x1="${L}" x2="${W - R}" y1="214" y2="214" stroke="var(--line)"/>
+    <text x="${L}" y="236">${dayShort(h[0][0])}</text><text x="${W - R}" y="236" text-anchor="end">${dayShort(h[n - 1][0])}</text>
+  </svg>`;
+}
+
+const LABELS = [
+  ["Fixed", "Keep today's price"], ["Rule-based", "10% off on slow days"],
+  ["Bandit, floor only", "PricePilot, no daily limit"], ["Bandit, floor + max", "PricePilot, with your limits"],
+  ["Hindsight", "Best single price, in hindsight"],
+];
+function compareChart(c) {
+  const rows = c.rows.map((r) => ({ label: (LABELS.find((l) => r.strategy.startsWith(l[0])) || [0, r.strategy])[1], v: r.vs_fixed, hint: r.strategy.startsWith("Hindsight"), main: r.strategy.startsWith("Bandit, floor + max") }));
+  const W = CW, narrow = W < 520, left = narrow ? 0 : 210, right = 64, rh = narrow ? 56 : 38, top = 6;
+  const lo = Math.min(0, ...rows.map((r) => r.v)), hi = Math.max(0, ...rows.map((r) => r.v));
+  const x = lin(lo, hi, left + (lo < 0 ? 46 : 0), W - right), x0 = x(0);
+  const body = rows.map((r, i) => {
+    const y = top + i * rh, by = narrow ? y + 22 : y + 6, ly = narrow ? y + 14 : y + 20;
+    const xv = x(r.v), bx = Math.min(x0, xv), bwid = Math.max(Math.abs(xv - x0), 2);
+    const fill = r.hint ? "none" : r.main ? "var(--accent)" : "var(--chart-b)";
+    const stroke = r.hint ? `stroke="var(--chart-b)" stroke-dasharray="4 3" stroke-width="1.5"` : "";
+    const tx = r.v >= 0 ? xv + 8 : xv - 8, anchor = r.v >= 0 ? "start" : "end";
+    return `<text x="${narrow ? 8 : 0}" y="${ly}" class="${r.main ? "strong" : ""}">${esc(r.label)}</text>
+      <rect x="${bx}" y="${by}" width="${bwid}" height="20" rx="3" fill="${fill}" ${stroke}/>
+      <text x="${tx}" y="${by + 15}" text-anchor="${anchor}" class="strong">${r.label.startsWith("Keep") ? "baseline" : pct(r.v)}</text>`;
+  }).join("");
+  const H = top + rows.length * rh + 4;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Simulated yearly profit of each approach compared with keeping today's price">
+    ${body}<line x1="${x0}" x2="${x0}" y1="0" y2="${H - 4}" stroke="var(--ink)" stroke-width="1"/></svg>`;
+}
+
+function pathChart(c) {
+  const a = c.paths["floor only"], b = c.paths["floor + max step"], n = a.length, W = CW, L = 56, R = 8;
+  const all = [...a, ...b, c.current], lo0 = Math.min(...all, c.floor > Math.min(...all) * 0.8 ? c.floor : Infinity), hi0 = Math.max(...all);
+  const pad = (hi0 - lo0) * 0.12 || hi0 * 0.05;
+  const y = lin(lo0 - pad, hi0 + pad, 190, 50), x = (i) => L + (i * (W - L - R)) / (n - 1);
+  const line = (s) => s.map((v, i) => `${i ? "L" : "M"}${x(i)},${y(v)}`).join("");
+  const floorLine = c.floor >= lo0 - pad ? `<line x1="${L}" x2="${W - R}" y1="${y(c.floor)}" y2="${y(c.floor)}" stroke="var(--bad)" stroke-dasharray="5 4"/><text class="halo" x="${W - R}" y="${y(c.floor) - 6}" text-anchor="end" style="fill:var(--bad)">Lowest price allowed ${money(c.floor)}</text>` : "";
+  return `<svg class="chart" viewBox="0 0 ${W} 232" role="img" aria-label="Daily prices chosen by PricePilot with and without a daily change limit">
+    <text x="${L}" y="14" class="strong" style="fill:var(--chart-b)">No daily limit</text>
+    <text x="${L + 120}" y="14" class="strong" style="fill:var(--accent)">With your daily limit</text>
+    <text x="${L}" y="33">Dotted line: today's price, ${money(c.current)}</text>
+    <text x="${L - 8}" y="${y(hi0) + 4}" text-anchor="end">${money(hi0)}</text>
+    <text x="${L - 8}" y="${y(lo0) + 4}" text-anchor="end">${money(lo0)}</text>
+    <line x1="${L}" x2="${W - R}" y1="${y(c.current)}" y2="${y(c.current)}" stroke="var(--muted)" stroke-dasharray="2 4"/>
+    ${floorLine}
+    <path d="${line(a)}" fill="none" stroke="var(--chart-b)" stroke-width="1.5" opacity=".9"/>
+    <path d="${line(b)}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>
+    <text x="${L}" y="216">Day 1</text><text x="${W - R}" y="216" text-anchor="end">Day ${n}</text>
+  </svg>`;
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click", async (e) => {
+  const m = e.target.closest("[data-mode]");
+  if (m) { app.mode = m.dataset.mode; store.set("pp-mode", app.mode); loadProducts(); return; }
+  const b = e.target.closest("[data-act]");
+  if (!b) return;
+  const act = b.dataset.act, pid = b.dataset.pid;
+  const p = app.data && app.data.products.find((x) => x.product_id === pid);
+  try {
+    if (act === "details") { app.selected = app.selected === pid ? null : pid; render(); if (app.selected) ensureCompare(pid); }
+    else if (act === "approve" || act === "reject") {
+      await post("/api/decision", { product_id: pid, for_date: p.for_date, current_price: p.current_price, recommended_price: p.recommended_price, mode: app.mode, action: act === "approve" ? "approved" : "rejected" });
+      app.data = await fetchProducts(); render();
+      if (act === "reject") {
+        const q = app.data.products.find((x) => x.product_id === pid);
+        if (q && q.recommended_price === q.current_price) flash(`Rejected ${money(p.recommended_price)}. None of the other prices beats your current one, so keep ${money(q.current_price)}.`, "info");
+        else if (q) flash(`Rejected ${money(p.recommended_price)}. Next best for ${pid}: ${money(q.recommended_price)} (${pct(q.expected_profit_change_pct)} expected profit tomorrow).`, "info");
+      }
+    }
+    else if (act === "logout") { await post("/api/logout", {}); location.reload(); }
+    else if (act === "upload") await doUpload();
+    else if (act === "save-setup") await saveSetup();
+    else if (act === "upload-costs") await uploadCosts();
+    else if (act === "add-expense") { readExpenseRows(); app.exItems.push({ name: "", monthly: 0 }); renderExpenses(); const n = document.querySelectorAll("[data-ex-name]"); n[n.length - 1].focus(); }
+    else if (act === "quick-expense") { readExpenseRows(); app.exItems = app.exItems.filter((x) => x.name || x.monthly); app.exItems.push({ name: b.dataset.name, monthly: 0 }); renderExpenses(); const a = document.querySelectorAll("[data-ex-amt]"); a[a.length - 1].focus(); }
+    else if (act === "rm-expense") { readExpenseRows(); app.exItems.splice(Number(b.dataset.i), 1); renderExpenses(); }
+    else if (act === "save-expenses") await saveExpenses();
+    else if (act === "upload-expenses") await uploadExpenses();
+    else if (act === "demo") {
+      if (app.hasData && !confirm("This replaces your current sales with made-up demo data. Continue?")) return;
+      await post("/api/demo", {}); resetCaches(); showView("books");
+    }
+    else if (act === "clear") {
+      if (!confirm("Delete all your sales data? This cannot be undone.")) return;
+      await post("/api/clear", {}); resetCaches(); flash("All your sales data was deleted.", "info"); showView("setup");
+    }
+    else if (act === "goto-prices") showView("prices");
+    else if (act === "train") {
+      await post("/api/train", { product: pid, min_margin: app.margin, max_change: app.change });
+      app.train[pid] = { status: "running", episode: 0, episodes: 300 }; render(); pollTrain(pid);
+    }
+    else if (act === "trajrange") { app.range = app.range || {}; app.range[pid] = Number(b.dataset.r); render(); }
+    else if (act === "whatif") {
+      const inp = document.querySelector(`input[data-wi="${CSS.escape(pid)}"]`);
+      const price = Number(inp && inp.value);
+      if (!inp || !inp.value || !(price > 0)) throw new Error("Type a price as a number, for example " + p.recommended_price + ".");
+      try { const r = await api(`/api/whatif?product=${encodeURIComponent(pid)}&price=${price}&min_margin=${app.margin}&max_change=${app.change}`); app.whatif[pid] = { price, ...r }; }
+      catch (e) { app.whatif[pid] = { price, error: e.message }; }
+      render();
+    }
+  } catch (err) {
+    flash(err.message);
+  }
+});
+
+
+/* ---------- account, pages ---------- */
+function flash(msg, kind) {
+  $("#flash").innerHTML = msg ? `<div class="${kind === "info" ? "info" : "error"}" role="alert">${esc(msg)}</div>` : "";
+  if (msg) window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+async function ensureCurve(pid) {
+  const key = `${pid}|${app.margin}|${app.change}`;
+  app.curve = app.curve || {};
+  if (app.curve[key]) return;
+  try { app.curve[key] = await api(`/api/curve?product=${encodeURIComponent(pid)}&min_margin=${app.margin}&max_change=${app.change}`); }
+  catch (e) { app.curve[key] = { error: e.message }; }
+  renderDetail();
+}
+
+function curveBlock(p) {
+  const c = (app.curve || {})[`${p.product_id}|${app.margin}|${app.change}`];
+  if (!c) { ensureCurve(p.product_id); return `<div class="block"><h4>Profit at every price</h4><p class="loading">Working out the profit at every price…</p></div>`; }
+  if (c.error) return `<div class="block"><h4>Profit at every price</h4><div class="error">${esc(c.error)}</div></div>`;
+  const r = c.rows, W = CW, L = 56, R = 10, T = 14, B = 190;
+  const pmin = r[0].price, pmax = r[r.length - 1].price;
+  const vals = r.map((x) => x.profit_30d), vmin = Math.min(0, ...vals), vmax = Math.max(...vals, 1);
+  const x = lin(pmin, pmax, L, W - R), y = lin(vmin, vmax, B, T);
+  const path = r.map((q, i) => `${i ? "L" : "M"}${x(q.price)},${y(q.profit_30d)}`).join("");
+  const shade = (a, b, fill, op) => b > a ? `<rect x="${x(a)}" y="${T}" width="${x(b) - x(a)}" height="${B - T}" fill="${fill}" opacity="${op}"/>` : "";
+  const below = shade(pmin, Math.min(c.floor, pmax), "var(--bad)", ".10");
+  const seen = shade(Math.max(c.observed[0] * 0.9, pmin), Math.min(c.observed[1] * 1.1, pmax), "var(--accent)", ".10");
+  const b = c.best, top = r.filter((q) => q.allowed).sort((a, d) => d.profit_30d - a.profit_30d).slice(0, 5);
+  const rows = top.map((q) => `<tr${q.price === b.price ? ' style="font-weight:700"' : ""}><td>${money(q.price)}</td><td>${Math.round(q.units_per_day * 10) / 10}</td><td>${money(Math.round(q.profit_30d))}</td><td>${q.seen ? "yes" : "no, a guess"}</td></tr>`).join("");
+  const warn = !c.reliable ? `<div class="info" style="margin-top:8px">This product's data needs review, so treat the curve as a rough guide.</div>` : "";
+  return `<div class="block"><h4>Profit at every price</h4>
+    <p class="cap">Expected profit over 30 days if you held each price. The best price you are allowed to use is <b>${money(b.price)}</b> (about ${money(Math.round(b.profit_30d))} profit). Blue band: prices your shop has actually tried. Red band: below your lowest allowed price. Outside the blue band the curve is a guess. If the best price is far from today's price, PricePilot gets there in steps of your daily limit.</p>
+    <svg class="chart" viewBox="0 0 ${W} 232" role="img" aria-label="Expected 30 day profit at each price">
+      ${below}${seen}
+      <line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)"/>
+      <path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>
+      <line x1="${x(b.price)}" x2="${x(b.price)}" y1="${T}" y2="${B}" stroke="var(--good, #1a7f37)" stroke-dasharray="4 3"/>
+      <circle cx="${x(b.price)}" cy="${y(b.profit_30d)}" r="5" fill="var(--good, #1a7f37)"/>
+      <line x1="${x(c.current)}" x2="${x(c.current)}" y1="${T}" y2="${B}" stroke="var(--muted, #888)" stroke-dasharray="2 3"/>
+      <text x="${L - 8}" y="${y(vmax) + 4}" text-anchor="end">${money(Math.round(vmax))}</text>
+      <text x="${L - 8}" y="${y(vmin) + 4}" text-anchor="end">${money(Math.round(vmin))}</text>
+      <text x="${L}" y="212">${money(pmin)}</text><text x="${W - R}" y="212" text-anchor="end">${money(pmax)}</text>
+      <text x="${x(b.price)}" y="228" text-anchor="middle" class="strong">best ${money(b.price)}</text>
+    </svg>
+    <div class="scroll"><table class="tbl"><thead><tr><th>Price</th><th>Units a day</th><th>30-day profit</th><th>Tried before?</th></tr></thead><tbody>${rows}</tbody></table></div>
+    ${warn}</div>`;
+}
+
+
+function resetCaches() { app.traj = {}; app.range = {}; app.curve = {}; app.compare = {}; app.whatif = {}; app.train = {}; app.data = null; app.books = null; app.outlook = null; app.selected = null; }
+
+let authMode = "in";
+function showAuth(msg) {
+  $("#shell").hidden = true; $("#landing").hidden = true; $("#auth").hidden = false;
+  setAuthMode(authMode);
+  if (msg) { const e = $("#authError"); e.textContent = msg; e.style.display = "block"; }
+}
+function setAuthMode(m) {
+  authMode = m;
+  const up = m === "up";
+  document.querySelectorAll(".shopOnly").forEach((el) => { el.style.display = up ? "" : "none"; });
+  $("#authTitle").textContent = up ? "Create your shop account" : "Sign in to your shop";
+  $("#authSub").textContent = up ? "Free to try. Upload your sales and see your profit and loss in minutes." : "See your profit and loss and the prices to charge next.";
+  $("#authBtn").textContent = up ? "Create account" : "Sign in";
+  $("#authSwitch").textContent = up ? "Already have an account? Sign in" : "New here? Create an account";
+  $("#aPass").autocomplete = up ? "new-password" : "current-password";
+  $("#authError").style.display = "none";
+}
+$("#authSwitch").addEventListener("click", (e) => { e.preventDefault(); setAuthMode(authMode === "in" ? "up" : "in"); });
+$("#authForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = $("#authBtn"), err = $("#authError"); err.style.display = "none"; btn.disabled = true;
+  try {
+    await post(authMode === "up" ? "/api/register" : "/api/login", { email: $("#aEmail").value, password: $("#aPass").value, shop_name: $("#aShop").value });
+    $("#aPass").value = ""; await boot();
+  } catch (x) { err.textContent = x.message; err.style.display = "block"; }
+  finally { btn.disabled = false; }
+});
+
+/* ---------- home page ---------- */
+const NS = "http://www.w3.org/2000/svg";
+const scaleLin = (a, b, c, d) => (v) => c + ((v - a) / (b - a || 1)) * (d - c);
+let demo = null;
+
+function ringSvg(score) {
+  const r = 70, c = 2 * Math.PI * r, col = score >= 60 ? "var(--good)" : score >= 40 ? "var(--warn)" : "var(--bad)";
+  return `<svg viewBox="0 0 168 168" aria-hidden="true"><circle cx="84" cy="84" r="${r}" fill="none" stroke="var(--soft)" stroke-width="14"/>
+    <circle cx="84" cy="84" r="${r}" fill="none" stroke="${col}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${(c * score / 100).toFixed(1)} ${c.toFixed(1)}"/></svg>`;
+}
+function healthBlock(h) {
+  return `<div class="healthrow"><div class="ring" role="img" aria-label="Shop health ${h.score} out of 100, ${esc(h.label)}">${ringSvg(h.score)}
+    <div class="mid"><b>${h.score}</b><span>${esc(h.label)}</span></div></div>
+    <ul class="checks">${h.checks.map((c) => `<li><div class="head"><span>${esc(c.name)}</span><span>${c.points} / 25</span></div>
+      <div class="meter"><span style="width:${c.points * 4}%"></span></div><div class="why">${esc(c.detail)}</div></li>`).join("")}</ul></div>`;
+}
+function weekdayBars(rows) {
+  const seen = rows.filter((r) => r.days_seen), top = Math.max(...seen.map((r) => r.gross_per_day), 1);
+  const best = seen.reduce((a, r) => (r.gross_per_day > a.gross_per_day ? r : a), seen[0] || { gross_per_day: 0 });
+  return `<div class="wk">${rows.map((r) => `<div class="r${r === best ? " best" : ""}"><span>${esc(r.day)}</span>
+    <div class="bar2"><span style="width:${Math.max(0, 100 * r.gross_per_day / top).toFixed(1)}%"></span></div>
+    <span class="v">${money(Math.round(r.gross_per_day))}</span></div>`).join("")}</div>`;
+}
+
+function renderHero(d) {
+  const c = d.curve, lo = d.observed[0] * 0.9, hi = d.observed[1] * 1.1;
+  const allowed = (r) => r.price >= d.floor, seen = (r) => r.price >= lo && r.price <= hi;
+  const pool = c.filter((r) => allowed(r) && seen(r));
+  const best = (pool.length ? pool : c).reduce((a, r) => (r.profit > a.profit ? r : a));
+  let cur = c.reduce((a, r) => (Math.abs(r.price - d.start_price) < Math.abs(a.price - d.start_price) ? r : a));
+  const startProfit = cur.profit;
+  const W = 560, H = 190, L = 8, R = 8, T = 10, B = 160;
+  const xs = scaleLin(c[0].price, c[c.length - 1].price, L, W - R);
+  const vmin = Math.min(0, ...c.map((r) => r.profit)), vmax = Math.max(...c.map((r) => r.profit));
+  const ys = scaleLin(vmin, vmax, B, T);
+  const line = c.map((r, i) => `${i ? "L" : "M"}${xs(r.price).toFixed(1)},${ys(r.profit).toFixed(1)}`).join("");
+  const band = (a, b, fill, op) => b > a ? `<rect x="${xs(a).toFixed(1)}" y="${T}" width="${(xs(b) - xs(a)).toFixed(1)}" height="${B - T}" fill="${fill}" opacity="${op}"/>` : "";
+  const box = $("#heroBox");
+  box.innerHTML = `<div class="top"><div class="who">A made-up shop selling <b>${esc(d.product)}</b>.<br>Each point is the profit over ${d.days} days if the price never changed.</div>
+      <div class="bigtag" id="hTag"><span class="lbl">Price</span><span class="num" id="hNum"></span></div></div>
+    <div class="readout" id="hRead"></div>
+    <svg class="lchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Profit at each price">
+      ${band(c[0].price, Math.min(d.floor, c[c.length - 1].price), "var(--bad)", ".12")}${band(c[0].price, lo, "var(--muted)", ".10")}${band(hi, c[c.length - 1].price, "var(--muted)", ".10")}
+      <line x1="${L}" x2="${W - R}" y1="${ys(0).toFixed(1)}" y2="${ys(0).toFixed(1)}" stroke="var(--line)"/>
+      <path d="${line}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round"/>
+      <line x1="${xs(best.price).toFixed(1)}" x2="${xs(best.price).toFixed(1)}" y1="${T}" y2="${B}" stroke="var(--good)" stroke-dasharray="4 3"/>
+      <text x="${xs(best.price).toFixed(1)}" y="${B + 16}" text-anchor="middle" class="strong">best ${money(best.price)}</text>
+      <circle id="hDot" r="7" fill="var(--tag)" stroke="var(--ink)" stroke-width="2"/>
+      <text x="${L}" y="${H - 2}">${money(c[0].price)}</text><text x="${W - R}" y="${H - 2}" text-anchor="end">${money(c[c.length - 1].price)}</text>
+    </svg>
+    <input type="range" id="hRange" min="0" max="${c.length - 1}" step="1" aria-label="Try a price">
+    <p class="hint">Drag the price. Grey areas are prices this shop never tried, so the model is only guessing there. Red is below cost plus a 20% margin.</p>`;
+  const range = $("#hRange");
+  const show = () => {
+    const r = c[+range.value], diff = r.profit - startProfit, below = !allowed(r), unseen = !seen(r);
+    $("#hNum").textContent = money(r.price);
+    $("#hTag").classList.toggle("bad", below);
+    const dot = $("#hDot"); dot.setAttribute("cx", xs(r.price).toFixed(1)); dot.setAttribute("cy", ys(r.profit).toFixed(1));
+    const same = Math.abs(r.price - cur.price) < 0.01;
+    $("#hRead").innerHTML = `Profit over ${d.days} days: <b class="${r.profit >= 0 ? "" : "neg"}">${money(Math.round(r.profit))}</b><br><span class="${same ? "" : diff >= 0 ? "pos" : "neg"}">${
+      same ? "That is today's price." : `${diff >= 0 ? "+" : "−"}${money(Math.abs(Math.round(diff)))} compared with today's ${money(cur.price)}.`}</span>${
+      below ? " <span class='neg'>Below your minimum margin.</span>" : unseen ? " <span class='muted'>Never tried, so treat as a guess.</span>" : ""}`;
+  };
+  range.value = c.indexOf(cur); range.addEventListener("input", show); show();
+}
+
+function renderLearn(d) {
+  const runs = d.runs;
+  let sel = runs.length - 1, day = d.days, timer = null;
+  const box = $("#learnBox");
+  box.innerHTML = `<div class="panel"><div class="ctl"><div class="seg" role="radiogroup" aria-label="Practice runs" id="lSeg">${
+      runs.map((r, i) => `<button role="radio" data-i="${i}">${r.practice} practice runs</button>`).join("")}</div>
+      <button class="btn primary" id="lPlay">Play 60 days</button></div>
+    <svg class="lchart" id="lSvg" viewBox="0 0 640 330" role="img" aria-label="Prices charged by the agent and by a shop that never changes price"></svg>
+    <div class="legend"><span><i style="background:var(--chart-b)"></i>Keeps today's price</span><span><i style="background:var(--accent)"></i>PricePilot agent</span></div></div>
+    <div class="side" id="lSide"></div>`;
+  const W = 640, L = 54, R = 10;
+  const all = [...d.fixed.prices, ...runs.flatMap((r) => r.prices)];
+  const pmin = Math.min(...all) * 0.97, pmax = Math.max(...all) * 1.03;
+  const gaps = runs.flatMap((r) => r.cum.map((v, i) => v - d.fixed.cum[i]));
+  const gmin = Math.min(0, ...gaps), gmax = Math.max(0, ...gaps, 1);
+  const draw = () => {
+    const r = runs[sel], n = Math.max(1, day);
+    const x = scaleLin(0, d.days - 1, L, W - R), yp = scaleLin(pmin, pmax, 140, 14), yg = scaleLin(gmin, gmax, 300, 190);
+    const pth = (arr, f) => arr.slice(0, n).map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${f(v).toFixed(1)}`).join("");
+    const gap = r.cum.map((v, i) => v - d.fixed.cum[i]);
+    const g = gap[n - 1];
+    $("#lSvg").innerHTML = `
+      <text x="${L}" y="9" class="strong">Price charged each day</text>
+      <line x1="${L}" x2="${W - R}" y1="140" y2="140" stroke="var(--line)"/>
+      <text x="${L - 6}" y="${yp(pmax) + 4}" text-anchor="end">${money(Math.round(pmax))}</text><text x="${L - 6}" y="${yp(pmin) + 4}" text-anchor="end">${money(Math.round(pmin))}</text>
+      <path d="${pth(d.fixed.prices, yp)}" fill="none" stroke="var(--chart-b)" stroke-width="3"/>
+      <path d="${pth(r.prices, yp)}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round"/>
+      <text x="${L}" y="178" class="strong">Profit gained or lost against keeping the price</text>
+      <line x1="${L}" x2="${W - R}" y1="${yg(0).toFixed(1)}" y2="${yg(0).toFixed(1)}" stroke="var(--line)"/>
+      <text x="${L - 6}" y="${yg(gmax) + 4}" text-anchor="end">${money(Math.round(gmax))}</text><text x="${L - 6}" y="${yg(gmin) + 4}" text-anchor="end">${money(Math.round(gmin))}</text>
+      <path d="${pth(gap, yg)}" fill="none" stroke="${g >= 0 ? "var(--good)" : "var(--bad)"}" stroke-width="3"/>
+      <text x="${W - R}" y="320" text-anchor="end" class="strong">Day ${n} of ${d.days}: ${g >= 0 ? "ahead by " : "behind by "}${money(Math.abs(Math.round(g)))}</text>`;
+  };
+  const side = () => {
+    const r = runs[sel], good = r.avg_gain_pct > 0.5, flat = Math.abs(r.avg_gain_pct) <= 0.5;
+    $("#lSide").innerHTML = `<h3>After ${r.practice} practice runs</h3>
+      <div class="verdict ${good ? "pos" : flat ? "" : "neg"}">${r.avg_gain_pct >= 0 ? "+" : "−"}${Math.abs(r.avg_gain_pct).toFixed(1)}%</div>
+      <p class="small" style="margin-top:6px">average profit against keeping the price, over 40 other random ${d.days}-day stretches.</p>
+      <p>${good ? "Enough practice: it found a better price and held on to it."
+        : flat ? "Close to a tie. It has found little that beats today's price yet."
+        : "Too little practice. It is still testing prices and loses money while it does. This is why the real tool trains before it advises."}</p>
+      <p class="small">The shop is made up, and the result comes from a fitted model. A real shop will differ.</p>`;
+    document.querySelectorAll("#lSeg button").forEach((b) => b.setAttribute("aria-checked", String(+b.dataset.i === sel)));
+  };
+  const stop = () => { if (timer) { clearInterval(timer); timer = null; } $("#lPlay").textContent = "Play 60 days"; };
+  const play = () => {
+    stop();
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { day = d.days; draw(); return; }
+    day = 1; draw(); $("#lPlay").textContent = "Stop";
+    timer = setInterval(() => { day += 1; draw(); if (day >= d.days) stop(); }, 90);
+  };
+  $("#lPlay").addEventListener("click", () => (timer ? stop() : play()));
+  $("#lSeg").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-i]"); if (!b) return;
+    stop(); sel = +b.dataset.i; day = d.days; side(); draw(); play();
+  });
+  side(); draw();
+}
+
+function renderSample(d) {
+  const s = d.sample;
+  $("#sampleBox").innerHTML = `<div class="card" style="margin:0"><h2>Shop health</h2>
+      <p class="muted small" style="margin:0 0 14px">Four checks, up to 25 points each.</p>${healthBlock(s.health)}</div>
+    <div class="card" style="margin:0"><h2>Which days earn the money</h2>
+      <p class="muted small" style="margin:0">Average gross profit on each day of the week, over ${s.days} days.</p>${weekdayBars(s.weekday)}</div>`;
+}
+
+async function showLanding() {
+  $("#shell").hidden = true; $("#auth").hidden = true; $("#landing").hidden = false;
+  if (demo) return;
+  try {
+    demo = await api("/api/public_demo");
+    renderHero(demo); renderLearn(demo); renderSample(demo);
+  } catch (e) {
+    for (const id of ["#heroBox", "#learnBox", "#sampleBox"]) $(id).innerHTML = `<p class="muted">The demo could not load. You can still create an account.</p>`;
+  }
+}
+document.addEventListener("click", (e) => {
+  const g = e.target.closest("[data-go]");
+  if (g) { setAuthMode(g.dataset.go); $("#landing").hidden = true; $("#auth").hidden = false; $("#backHome").hidden = false; window.scrollTo({ top: 0 }); return; }
+  if (e.target.closest("#backHome")) { e.preventDefault(); showLanding(); }
+});
+
+async function boot() {
+  let me;
+  try { me = await api("/api/me"); } catch (e) { showAuth(e.message); return; }
+  if (!me.user) { await showLanding(); return; }
+  $("#shopName").textContent = me.user.shop_name + " · version " + me.version;
+  $("#auth").hidden = true; $("#landing").hidden = true; $("#shell").hidden = false;
+  resetCaches();
+  const b = await api("/api/books");
+  app.hasData = !b.empty;
+  showView(b.empty ? "setup" : "books");
+}
+
+function showView(name) {
+  app.view = name; flash("");
+  for (const v of ["books", "prices", "setup"]) $("#view-" + v).hidden = v !== name;
+  document.querySelectorAll("#tabs button").forEach((b) => void 0);
+  document.querySelectorAll("#tabs button").forEach((b) => { if (b.dataset.view === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  if (name === "books") loadBooks().catch((e) => flash(e.message));
+  if (name === "prices") loadProducts();
+  if (name === "setup") loadSetup().catch((e) => flash(e.message));
+  window.scrollTo({ top: 0 });
+}
+document.addEventListener("click", (e) => {
+  const v = e.target.closest("[data-view]");
+  if (v) { e.preventDefault(); showView(v.dataset.view); }
+});
+
+/* ---------- profit and loss page ---------- */
+async function loadBooks() {
+  $("#view-books").innerHTML = `<p class="loading">Working out your profit and loss…</p>`;
+  const [b, o] = await Promise.all([
+    api("/api/books"),
+    api(`/api/outlook?min_margin=${app.margin}&max_change=${app.change}`).catch(() => null),
+  ]);
+  app.books = b; app.outlook = o; app.hasData = !b.empty;
+  renderBooks();
+}
+
+const sgn = (x) => (x >= 0 ? "+" : "−") + money(Math.abs(x));
+const cls = (x) => (x < 0 ? "neg" : "pos");
+
+function weeklyChart(weeks) {
+  if (weeks.length < 2) return `<p class="muted small">Upload a few more weeks to see the trend.</p>`;
+  const W = 640, H = 220, L = 58, R = 8, T = 14, B = 34, n = weeks.length;
+  const vals = weeks.map((w) => w.net), lo = Math.min(0, ...vals), hi = Math.max(0, ...vals) || 1;
+  const y = lin(lo, hi, H - B, T), bw = Math.max(2, (W - L - R) / n - 3), x = (i) => L + (i + 0.5) * ((W - L - R) / n);
+  const bars = weeks.map((w, i) => {
+    const y0 = y(0), y1 = y(w.net);
+    return `<rect x="${x(i) - bw / 2}" y="${Math.min(y0, y1)}" width="${bw}" height="${Math.max(1, Math.abs(y1 - y0))}" rx="2" fill="${w.net < 0 ? "var(--bad)" : "var(--good)"}"><title>Week of ${dayShort(w.week_start)}: ${money(w.net)}</title></rect>`;
+  }).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Net profit by week">
+    <line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)"/>
+    <text x="${L - 6}" y="${y(hi) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${money(Math.round(hi))}</text>
+    <text x="${L - 6}" y="${y(0) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">0</text>
+    ${lo < 0 ? `<text x="${L - 6}" y="${y(lo) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${money(Math.round(lo))}</text>` : ""}
+    ${bars}
+    <text x="${L}" y="${H - 10}" font-size="11" fill="var(--muted)">${dayShort(weeks[0].week_start)}</text>
+    <text x="${W - R}" y="${H - 10}" text-anchor="end" font-size="11" fill="var(--muted)">${dayShort(weeks[n - 1].week_start)}</text></svg>`;
+}
+
+function renderBooks() {
+  const b = app.books, el = $("#view-books");
+  if (!b || b.empty) {
+    el.innerHTML = `<section class="intro"><h1>Your profit and loss</h1>
+      <p class="summary">Upload your first week of sales and this page shows what you earned, what the goods cost you, and where you make or lose money.</p>
+      <div class="row"><button class="btn primary" data-view="setup">Upload sales</button><button class="btn" data-act="demo">Try it with a demo shop</button></div></section>`;
+    return;
+  }
+  const t = b.totals, o = app.outlook;
+  const prod = b.products.map((p) => `<tr>
+      <td>${esc(p.product_id)}${p.cost_assumed ? `<span class="pill warn">estimated cost</span>` : ""}${p.loss_days ? `<span class="pill bad">below cost ${p.loss_days} days</span>` : ""}</td>
+      <td>${money(Math.round(p.revenue))}</td><td>${Math.round(p.units).toLocaleString("en-IN")}</td><td>${money(p.avg_price)}</td><td>${money(p.unit_cost)}</td>
+      <td class="${cls(p.gross)}">${money(Math.round(p.gross))}</td><td class="${cls(p.margin_pct)}">${p.margin_pct}%</td></tr>`).join("");
+  const mon = b.monthly.map((m) => `<tr><td>${esc(m.month)}${m.partial ? `<span class="pill">part month</span>` : ""}</td><td>${money(Math.round(m.revenue))}</td><td>${money(Math.round(m.cogs))}</td>
+      <td class="${cls(m.gross)}">${money(Math.round(m.gross))}</td><td>${money(Math.round(m.expenses))}</td><td class="${cls(m.net)}"><b>${money(Math.round(m.net))}</b></td></tr>`).join("");
+  let outlook = "";
+  if (o && o.products.length) {
+    const g = o.use_net - o.keep_net, review = o.products.filter((p) => p.confidence !== "ok").length;
+    outlook = `<section class="card"><h2>Next 30 days: what your prices could earn</h2>
+      <p class="muted small" style="margin:0">Predicted from your own sales history for ${o.products.length} product${o.products.length === 1 ? "" : "s"}, less your monthly running costs. A guide, not a promise.</p>
+      <div class="cmp">
+        <div><span class="muted small">If you keep today's prices</span><div class="stat"><span class="val ${cls(o.keep_net)}" style="font-size:22px">${money(Math.round(o.keep_net))}</span><span class="sub">net profit after ${money(Math.round(o.expenses))} running costs</span></div><span class="small">Gross profit ${money(Math.round(o.keep_gross))}</span></div>
+        <div class="${g > 0 ? "best" : ""}"><span class="muted small">If you use PricePilot's prices</span><div class="stat"><span class="val ${cls(o.use_net)}" style="font-size:22px">${money(Math.round(o.use_net))}</span><span class="sub">net profit after ${money(Math.round(o.expenses))} running costs</span></div><span class="small">Gross profit ${money(Math.round(o.use_gross))} (${sgn(Math.round(g))} a month)</span></div>
+      </div>
+      ${review ? `<p class="small" style="color:var(--warn)">${review} product${review === 1 ? "" : "s"} need${review === 1 ? "s" : ""} review because the model was not reliable on days it had not seen, so treat those figures as rough.</p>` : ""}
+      ${Object.keys(o.not_priced || {}).length ? `<p class="muted small">Not priced yet (${Object.keys(o.not_priced).length}). <a href="#" data-view="prices">See why on the Prices page.</a></p>` : ""}
+      <div class="row"><button class="btn primary" data-act="goto-prices">See the suggested prices</button></div></section>`;
+  } else {
+    outlook = `<section class="card"><h2>Predicted prices</h2><p class="muted" style="margin:6px 0 0">Price predictions switch on once there is about two months of sales with some price changes. Keep uploading each week and they will appear here.</p></section>`;
+  }
+  el.innerHTML = `
+    <section class="intro"><h1>Your profit and loss</h1>
+      <p class="summary">${dayLabel(b.first)} to ${dayLabel(b.last)} (${b.days} days).</p></section>
+    <div class="stats">
+      <div class="stat"><span class="lbl">Sales</span><span class="val">${money(Math.round(t.revenue))}</span><span class="sub">${Math.round(t.units).toLocaleString("en-IN")} units sold</span></div>
+      <div class="stat"><span class="lbl">Cost of goods</span><span class="val">${money(Math.round(t.cogs))}</span><span class="sub">${b.assumed_costs ? `${b.assumed_costs} product${b.assumed_costs === 1 ? "" : "s"} use estimated costs` : "your entered costs"}</span></div>
+      <div class="stat"><span class="lbl">Gross profit</span><span class="val ${cls(t.gross)}">${money(Math.round(t.gross))}</span><span class="sub">${t.margin_pct}% of sales</span></div>
+      <div class="stat"><span class="lbl">Running costs</span><span class="val">${money(Math.round(t.expenses))}</span><span class="sub">${b.monthly_expenses ? `${money(Math.round(b.monthly_expenses))} a month` : "not entered yet"}</span></div>
+      <div class="stat"><span class="lbl">${t.net >= 0 ? "Net profit" : "Net loss"}</span><span class="val ${cls(t.net)}">${money(Math.round(t.net))}</span><span class="sub">after all costs entered</span></div>
+    </div>
+    <section class="card"><h2>What this means</h2>
+      <ul class="finds">${b.insights.map((i) => `<li class="${i.level}">${esc(i.text)}</li>`).join("")}</ul></section>
+    ${outlook}
+    ${b.expense_items && b.expense_items.length ? `<section class="card"><h2>Where your running costs go</h2><p class="muted small" style="margin:0">${money(Math.round(b.expense_items.reduce((a, x) => a + x.monthly, 0)))} a month. You can change these in Upload and setup.</p>
+      <div class="wk">${(() => { const top = Math.max(...b.expense_items.map((x) => x.monthly), 1); return b.expense_items.slice().sort((x, y) => y.monthly - x.monthly).map((x) => `<div class="r"><span>${esc(x.name)}</span><div class="bar2"><span style="width:${(100 * x.monthly / top).toFixed(1)}%"></span></div><span class="v">${money(Math.round(x.monthly))}</span></div>`).join(""); })()}</div></section>` : ""}
+    ${b.health ? `<section class="card"><h2>Shop health</h2><p class="muted small" style="margin:0 0 14px">Four plain checks, up to 25 points each. It is a guide, not a grade.</p>${healthBlock(b.health)}</section>` : ""}
+    ${b.weekday && b.weekday.some((r) => r.days_seen >= 2) ? `<section class="card"><h2>Which days earn the money</h2><p class="muted small" style="margin:0">Average gross profit on each day of the week. The yellow bar is your best day.</p>${weekdayBars(b.weekday)}</section>` : ""}
+    <section class="card"><h2>Net profit each week</h2><p class="muted small" style="margin:0 0 8px">Green weeks made money, red weeks lost it.</p>${weeklyChart(b.weekly)}</section>
+    <section class="card"><h2>Month by month</h2><div class="scroll"><table class="tbl"><thead><tr><th>Month</th><th>Sales</th><th>Cost of goods</th><th>Gross profit</th><th>Running costs</th><th>Net profit</th></tr></thead><tbody>${mon}</tbody></table></div></section>
+    <section class="card"><h2>Product by product</h2><p class="muted small" style="margin:0">Best earners first. Red means you lost money on that product.</p>
+      <div class="scroll"><table class="tbl"><thead><tr><th>Product</th><th>Sales</th><th>Units</th><th>Average price</th><th>Cost per unit</th><th>Gross profit</th><th>Margin</th></tr></thead><tbody>${prod}</tbody></table></div></section>
+    <p class="disclaimer">${esc(b.disclaimer)}</p>`;
+}
+
+/* ---------- upload and setup page ---------- */
+async function loadSetup() {
+  $("#view-setup").innerHTML = `<p class="loading">Loading…</p>`;
+  app.setup = await api("/api/setup");
+  app.hasData = app.setup.products.length > 0;
+  renderSetup();
+}
+
+function renderSetup() {
+  const s = app.setup, c = s.settings;
+  const costRows = s.products.map((p) => `<tr><td>${esc(p.product_id)}${p.assumed ? `<span class="pill warn">estimated</span>` : ""}</td>
+      <td>${money(p.avg_price)}</td>
+      <td><input type="number" step="any" min="0" data-cost="${esc(p.product_id)}" value="${p.assumed ? "" : p.unit_cost}" placeholder="${p.unit_cost}" aria-label="Cost per unit of ${esc(p.product_id)}" style="width:110px"></td>
+      <td><input type="number" step="any" min="0" data-var="${esc(p.product_id)}" value="${p.var_cost || ""}" placeholder="0" aria-label="Extra cost per unit of ${esc(p.product_id)}" style="width:90px"></td></tr>`).join("");
+  const ups = s.uploads.length ? `<ul class="small" style="margin:8px 0 0;padding-left:18px">${s.uploads.map((u) => `<li>${esc(u.filename || "upload")}: ${u.rows.toLocaleString("en-IN")} product-days, ${esc(u.first_date)} to ${esc(u.last_date)} <span class="muted">(${esc(u.time.replace("T", " "))})</span></li>`).join("")}</ul>` : `<p class="muted small" style="margin:8px 0 0">No uploads yet.</p>`;
+  $("#view-setup").innerHTML = `
+    <section class="intro"><h1>Upload and setup</h1>
+      <p class="summary">Upload your sales every week. Your profit and loss and price suggestions update straight away.</p></section>
+    <section class="card"><h2>1. Upload your sales</h2>
+      <p class="muted small" style="margin:0">A CSV from your billing software, marketplace or spreadsheet. It needs a <b>date</b>, a <b>product</b>, a <b>quantity</b> and a <b>price per unit</b> (or a total amount). Each week, upload just the new week. If you upload a day again, the new figures replace the old ones, so nothing is counted twice.</p>
+      <div class="row"><input type="file" id="upFile" accept=".csv,.txt,.tsv,text/csv,text/plain,.xlsx,.xls" aria-label="Sales CSV"><button class="btn primary" data-act="upload" id="upBtn">Upload sales</button></div>
+      <div id="upResult" role="status"></div>
+      <h3 style="font-size:15px;margin:16px 0 0">Your uploads</h3>${ups}</section>
+    <section class="card"><h2>2. Your costs</h2>
+      <p class="muted small" style="margin:0">A real profit figure needs your real costs. Enter what each product costs you per unit (buying price, plus anything extra such as packaging or delivery). Anything left empty uses an estimate.</p>
+      <label for="ratio" style="font-weight:600;display:block;margin-top:14px">When a product has no cost entered, assume it costs this % of its selling price</label>
+      <input type="number" id="ratio" min="5" max="95" step="1" value="${Math.round(c.cost_ratio * 100)}" style="max-width:120px">
+      ${s.products.length ? `<div class="scroll"><table class="tbl"><thead><tr><th>Product</th><th>Average price</th><th>Cost per unit</th><th>Extra cost per unit</th></tr></thead><tbody>${costRows}</tbody></table></div>` : `<p class="muted small">Your products appear here after your first upload.</p>`}
+      <div class="row"><button class="btn primary" data-act="save-setup">Save costs</button>
+        <span class="muted small">or upload a costs file: one column with the product name and one with what each unit costs you. Any column names work.</span>
+        <input type="file" id="costFile" accept=".csv,text/csv" aria-label="Costs CSV"><button class="btn" data-act="upload-costs">Upload costs file</button></div></section>
+    <section class="card" id="exCard"></section>
+    <section class="card"><h2>Just looking?</h2>
+      <p class="muted small" style="margin:0">Load a made-up shop to see how the reports look. It replaces any sales you have uploaded.</p>
+      <div class="row"><button class="btn" data-act="demo">Load a demo shop</button>
+      ${s.products.length ? `<button class="btn" data-act="clear" style="color:var(--bad)">Delete all my sales data</button>` : ""}</div></section>`;
+  const items = (c.expense_items && c.expense_items.length) ? c.expense_items : (c.monthly_expenses ? [{ name: "Monthly running costs", monthly: c.monthly_expenses }] : []);
+  app.exItems = items.map((x) => ({ ...x }));
+  renderExpenses();
+}
+
+/* ---------- running costs: rent, salaries, electricity ---------- */
+function readExpenseRows() {
+  const names = [...document.querySelectorAll("[data-ex-name]")], amts = [...document.querySelectorAll("[data-ex-amt]")];
+  app.exItems = names.map((n, i) => ({ name: n.value, monthly: amts[i].value === "" ? 0 : Number(amts[i].value) }));
+}
+function renderExpenses() {
+  const box = $("#exCard"); if (!box) return;
+  const items = app.exItems || [], total = items.reduce((a, x) => a + (Number(x.monthly) || 0), 0);
+  const quick = ["Rent", "Salaries", "Electricity", "Internet", "Packaging", "Marketing", "Transport"].filter((n) => !items.some((x) => (x.name || "").toLowerCase() === n.toLowerCase()));
+  box.innerHTML = `<div class="exhead"><div><h2>3. Your running costs</h2>
+      <p class="muted small" style="margin:4px 0 0;max-width:56ch">The bills you pay every month whatever you sell. They are taken off your gross profit to give your net profit.</p></div>
+      <div class="extotal"><span class="small muted">Total each month</span><b>${money(Math.round(total))}</b></div></div>
+    ${quick.length ? `<div class="chips" aria-label="Quick add"><span class="small muted">Tap to add:</span>${quick.map((n) => `<button class="chip2" data-act="quick-expense" data-name="${n}">+ ${n}</button>`).join("")}</div>` : ""}
+    <div class="exlist">
+      ${items.map((x, i) => {
+        const share = total ? Math.max(2, 100 * (Number(x.monthly) || 0) / total) : 0;
+        return `<div class="exrow"><input type="text" data-ex-name value="${esc(x.name)}" placeholder="Name, for example Rent" aria-label="Cost name">
+          <label class="amt"><span aria-hidden="true">₹</span><input type="number" min="0" step="any" data-ex-amt value="${x.monthly || ""}" placeholder="0" aria-label="Amount per month"><span class="small muted">a month</span></label>
+          <button class="x" data-act="rm-expense" data-i="${i}" aria-label="Remove ${esc(x.name || "this cost")}" title="Remove">×</button>
+          <div class="share" aria-hidden="true"><span style="width:${share.toFixed(1)}%"></span></div></div>`;
+      }).join("")}
+      ${items.length ? "" : `<p class="muted exempty">Nothing here yet. Tap a name above, or press <b>Add a cost</b>.</p>`}
+    </div>
+    <div class="row"><button class="btn" data-act="add-expense">Add a cost</button>
+      <button class="btn primary" data-act="save-expenses">Save running costs</button></div>
+    <div class="exfile"><div><b>Have a list already?</b><div class="small muted">A file with a name and an amount on each line, for example <code>Rent, 25000</code>. A column for how often (monthly, quarterly, yearly) is understood too.</div></div>
+      <div class="row" style="margin:0"><input type="file" id="exFile" accept=".csv,.txt,.tsv,text/csv,text/plain" aria-label="Running costs file"><button class="btn" data-act="upload-expenses">Upload running costs</button></div></div>`;
+}
+async function saveExpenses() {
+  readExpenseRows();
+  app.setup = await post("/api/expenses", { items: app.exItems });
+  resetCaches(); await loadSetup();
+  const t = (app.exItems || []).reduce((a, x) => a + (Number(x.monthly) || 0), 0);
+  flash(`Saved. Your running costs are ${money(Math.round(t))} a month, and your profit and loss now takes them off.`, "info");
+}
+async function uploadExpenses() {
+  const f = $("#exFile").files[0];
+  if (!f) throw new Error("Choose your running costs file first.");
+  const r = await post("/api/expenses_csv", { csv: await readFileText(f), filename: f.name });
+  resetCaches(); app.setup = r; renderSetup();
+  flash(`Loaded ${r.settings.expense_items.length} running cost${r.settings.expense_items.length === 1 ? "" : "s"}, ${money(Math.round(r.settings.monthly_expenses))} a month in total.`, "info");
+}
+
+/* Read a file the way Excel saved it: UTF-8, UTF-16 ("Unicode text") or old Windows Latin text. */
+async function readFileText(f) {
+  if (/\.xlsx?$/i.test(f.name)) throw new Error("This is an Excel file. In Excel choose File > Save As > CSV (Comma delimited), then upload that file.");
+  const buf = await f.arrayBuffer(), u = new Uint8Array(buf);
+  if (u[0] === 0xFF && u[1] === 0xFE) return new TextDecoder("utf-16le").decode(buf);
+  if (u[0] === 0xFE && u[1] === 0xFF) return new TextDecoder("utf-16be").decode(buf);
+  try { return new TextDecoder("utf-8", { fatal: true }).decode(buf); }
+  catch (e) { return new TextDecoder("windows-1252").decode(buf); }
+}
+
+async function doUpload() {
+  const f = $("#upFile").files[0];
+  if (!f) throw new Error("Choose your sales file first.");
+  app.pending = { text: await readFileText(f), name: f.name };
+  await sendUpload();
+}
+
+async function sendUpload() {
+  const btn = $("#upBtn"); btn.disabled = true; btn.textContent = "Uploading…";
+  try {
+    const r = await post("/api/upload", { csv: app.pending.text, filename: app.pending.name });
+    if (r.costs_loaded) {
+      resetCaches(); await loadSetup();
+      const c = r.costs_loaded;
+      $("#upResult").innerHTML = `<div class="info" role="status">That file holds your costs, not sales, so I saved it as costs for ${c.matched} product${c.matched === 1 ? "" : "s"}.${c.unmatched.length ? ` Not matched to your sales: ${c.unmatched.map(esc).join(", ")}.` : ""} Upload your sales file here to add sales.</div>`;
+      return;
+    }
+    resetCaches();
+    const notes = [];
+    if (r.grouped_by) notes.push(`Your file has no product column, so sales were grouped by ${r.grouped_by}.`);
+    if (r.discount_used) notes.push("Prices were taken after discount.");
+    if (r.skipped) notes.push(`${r.skipped.toLocaleString("en-IN")} lines for returns or free items were left out.`);
+    if (r.duplicates) notes.push(`${r.duplicates.toLocaleString("en-IN")} repeated lines were counted once.`);
+    if (r.outliers) notes.push(`${r.outliers.toLocaleString("en-IN")} days with a price far outside the usual (probably a typing error) were left out.`);
+    if (r.unreadable) notes.push(`${r.unreadable.toLocaleString("en-IN")} lines could not be read and were skipped.`);
+    notes.push(/^%d/.test(r.date_format) ? "Dates were read as day first (31/12/2026)." : /^%m/.test(r.date_format) ? "Dates were read as month first (12/31/2026)." : "");
+    await loadSetup();
+    $("#upResult").innerHTML = `<div class="info" role="status">Added ${r.days_added.toLocaleString("en-IN")} product-days${r.days_replaced ? ` and updated ${r.days_replaced.toLocaleString("en-IN")} you had uploaded before` : ""}: ${r.products} products, ${esc(r.first)} to ${esc(r.last)}. ${esc(notes.filter(Boolean).join(" "))}
+      <div class="row"><button class="btn primary" data-view="books">See my profit and loss</button></div></div>`;
+  } finally { btn.disabled = false; btn.textContent = "Upload sales"; }
+}
+
+async function saveSetup() {
+  const costs = {};
+  document.querySelectorAll("[data-cost]").forEach((i) => {
+    if (i.value === "") return;
+    const pid = i.dataset.cost, v = document.querySelector(`[data-var="${CSS.escape(pid)}"]`);
+    costs[pid] = { unit_cost: Number(i.value), var_cost: Number(v && v.value) || 0 };
+  });
+  const ratio = Number($("#ratio").value);
+  app.setup = await post("/api/setup", { costs, cost_ratio: ratio ? ratio / 100 : undefined });
+  resetCaches(); renderSetup();
+  flash("Saved. Your profit and loss now uses these costs.", "info");
+}
+
+async function uploadCosts() {
+  const f = $("#costFile").files[0];
+  if (!f) throw new Error("Choose your costs file first.");
+  app.setup = await post("/api/costs_csv", { csv: await readFileText(f) });
+  if (!app.setup.costs_loaded) { resetCaches(); await loadSetup(); flash("That file holds sales, not costs, so I added it as sales.", "info"); return; }
+  const cl = app.setup.costs_loaded;
+  resetCaches(); renderSetup();
+  flash(`Costs saved for ${cl.matched} product${cl.matched === 1 ? "" : "s"}.` + (cl.unmatched.length ? ` Not matched to your sales: ${cl.unmatched.join(", ")}.` : ""), "info");
+}
+
+let timer;
+function onSlider() {
+  app.margin = Number($("#margin").value); app.change = Number($("#change").value);
+  $("#marginOut").textContent = `${app.margin}% profit on top of cost`;
+  $("#changeOut").textContent = `${app.change}% of the price`;
+  clearTimeout(timer); timer = setTimeout(loadProducts, 250);
+}
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { const el = $("#detail"); if (el && Math.abs(el.clientWidth - lastW) > 40) renderDetail(); }, 200);
+});
+$("#margin").addEventListener("input", onSlider);
+$("#change").addEventListener("input", onSlider);
+$("#margin").value = app.margin; $("#change").value = app.change;
+boot();
+</script>
+</body>
+</html>
